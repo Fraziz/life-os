@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --import ./tests/ts-loader.mjs --test tests/study_features.test.ts tests/security_and_storage.test.ts"
+    "test": "node --import ./tests/ts-loader.mjs --test tests/study_features.test.ts tests/security_and_storage.test.ts",
+    "desktop:build": "npm run build && npm --prefix desktop run build:win"
   },
   "dependencies": {
     "firebase": "^12.18.0",

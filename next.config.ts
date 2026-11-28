@@ -43,6 +43,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  output: 'standalone',
   // Disable reactStrictMode double-mounting in dev to cut tab transition latency in half
   reactStrictMode: false,
   async headers() {

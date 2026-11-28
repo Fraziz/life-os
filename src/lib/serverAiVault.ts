@@ -59,7 +59,10 @@ export interface MaskedAdminAiSummary {
   updatedBy?: string;
 }
 
-const VAULT_FILE_PATH = path.join(process.cwd(), '.lifeos-ai-vault.json');
+const VAULT_FILE_PATH = path.join(
+  process.env.LIFE_OS_DATA_DIR || process.cwd(),
+  '.lifeos-ai-vault.json'
+);
 const REDIS_VAULT_KEY = 'lifeos:admin:ai_vault:v1';
 
 let memoryVault: ServerAiVaultConfig | null = null;

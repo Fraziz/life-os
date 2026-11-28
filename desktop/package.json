@@ -7,7 +7,8 @@
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "build:win": "electron-builder --win nsis portable"
+    "prepare:standalone": "node prepare-standalone.js",
+    "build:win": "node prepare-standalone.js && electron-builder --win nsis portable"
   },
   "devDependencies": {
     "electron": "^33.2.0",
@@ -16,6 +17,7 @@
   "build": {
     "appId": "com.sarilingmundo.lifeos",
     "productName": "Sariling Mundo",
+    "afterPack": "./after-pack.js",
     "directories": {
       "output": "dist"
     },

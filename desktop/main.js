@@ -2,6 +2,8 @@ const { app, BrowserWindow, Tray, Menu, ipcMain, shell, screen } = require('elec
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
+const net = require('net');
+const { spawn } = require('child_process');
 
 // Allow Web Audio alert chimes and ringtones in background/desktop toast and sidebar windows
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
@@ -48,6 +50,10 @@ let currentThemeState = {
   colorTheme: 'slate',
 };
 let currentFocusState = null;
+const DEFAULT_EMBEDDED_PORT = 45781;
+let embeddedServerProcess = null;
+let embeddedServerUrl = null;
+let embeddedServerStartingPromise = null;
 let currentBubbleWorkState = {
   hasWork: false,
   isBlinking: false,
@@ -65,6 +71,15 @@ function normalizeColorTheme(raw) {
 
 function loadInitialThemeState() {
   const cfg = readJson(CONFIG_PATH(), {});
+  // Clear legacy localhost:3000 dev URL so the standalone bundled app runs natively on its own
+  if (
+    typeof cfg.url === 'string' &&
+    (cfg.url.startsWith('http://localhost:3000') || cfg.url.startsWith('http://127.0.0.1:3000'))
+  ) {
+    const cleanedCfg = { ...cfg };
+    delete cleanedCfg.url;
+    writeJson(CONFIG_PATH(), cleanedCfg);
+  }
   const cachedSnap = readJson(LAST_SNAPSHOT_PATH(), null);
   const savedTheme = cfg.theme || (cachedSnap && cachedSnap.theme);
   const savedColor = cfg.colorTheme || (cachedSnap && cachedSnap.colorTheme);
@@ -356,18 +371,151 @@ function safeOpenExternal(rawUrl) {
   } catch {}
 }
 
+function resolveStandaloneServerDir() {
+  const candidates = [
+    process.resourcesPath ? path.join(process.resourcesPath, 'standalone') : null,
+    path.join(__dirname, 'standalone-bundle'),
+    path.join(__dirname, '..', '.next', 'standalone'),
+  ].filter(Boolean);
+
+  for (const dir of candidates) {
+    try {
+      if (fs.existsSync(path.join(dir, 'server.js'))) {
+        return dir;
+      }
+    } catch {}
+  }
+  return null;
+}
+
+function isPortAvailable(port) {
+  return new Promise((resolve) => {
+    const tester = net.createServer();
+    tester.once('error', () => resolve(false));
+    tester.once('listening', () => {
+      tester.close(() => resolve(true));
+    });
+    tester.listen(port, '127.0.0.1');
+  });
+}
+
+async function findEmbeddedPort(preferred = DEFAULT_EMBEDDED_PORT) {
+  for (let p = preferred; p < preferred + 15; p += 1) {
+    if (await isPortAvailable(p)) return p;
+  }
+  return new Promise((resolve) => {
+    const srv = net.createServer();
+    srv.listen(0, '127.0.0.1', () => {
+      const addr = srv.address();
+      const assigned = addr && typeof addr === 'object' ? addr.port : preferred;
+      srv.close(() => resolve(assigned));
+    });
+  });
+}
+
+function stopEmbeddedServer() {
+  if (embeddedServerProcess) {
+    try {
+      embeddedServerProcess.kill();
+    } catch {}
+    embeddedServerProcess = null;
+  }
+  embeddedServerUrl = null;
+  embeddedServerStartingPromise = null;
+}
+
+async function ensureEmbeddedServerRunning() {
+  if (embeddedServerUrl && (await checkLocalhostAlive(embeddedServerUrl))) {
+    return embeddedServerUrl;
+  }
+  if (embeddedServerStartingPromise) {
+    return embeddedServerStartingPromise;
+  }
+
+  const standaloneDir = resolveStandaloneServerDir();
+  if (!standaloneDir) {
+    return null;
+  }
+
+  embeddedServerStartingPromise = (async () => {
+    try {
+      const port = await findEmbeddedPort(DEFAULT_EMBEDDED_PORT);
+      const entryName = fs.existsSync(path.join(standaloneDir, 'desktop-entry.js'))
+        ? 'desktop-entry.js'
+        : 'server.js';
+      const serverScript = path.join(standaloneDir, entryName);
+      const userDataDir = app.getPath('userData');
+
+      const child = spawn(process.execPath, [serverScript], {
+        cwd: standaloneDir,
+        env: {
+          ...process.env,
+          ELECTRON_RUN_AS_NODE: '1',
+          NODE_ENV: 'production',
+          HOSTNAME: '127.0.0.1',
+          PORT: String(port),
+          LIFE_OS_DATA_DIR: userDataDir,
+        },
+        stdio: ['pipe', 'ignore', 'ignore'],
+        windowsHide: true,
+      });
+
+      embeddedServerProcess = child;
+      child.on('exit', () => {
+        if (embeddedServerProcess === child) {
+          embeddedServerProcess = null;
+          embeddedServerUrl = null;
+        }
+      });
+
+      const probeUrl = `http://127.0.0.1:${port}`;
+      const targetUrl = `http://localhost:${port}`;
+      const deadline = Date.now() + 14000;
+      while (Date.now() < deadline) {
+        if (await checkLocalhostAlive(probeUrl)) {
+          embeddedServerUrl = targetUrl;
+          return embeddedServerUrl;
+        }
+        await new Promise((r) => setTimeout(r, 120));
+      }
+      return null;
+    } finally {
+      embeddedServerStartingPromise = null;
+    }
+  })();
+
+  return embeddedServerStartingPromise;
+}
+
+function getActiveWorkspaceOriginUrl() {
+  return getConfiguredUrl() || embeddedServerUrl || (mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents.getURL() : '');
+}
+
 async function loadWorkspace(win) {
   const savedUrl = getConfiguredUrl();
   if (savedUrl) {
     win.loadURL(savedUrl);
     return;
   }
-  const localAlive = await checkLocalhostAlive('http://localhost:3000');
-  if (localAlive) {
-    win.loadURL('http://localhost:3000');
+
+  const standaloneUrl = await ensureEmbeddedServerRunning();
+  if (standaloneUrl) {
+    if (!win.isDestroyed()) {
+      win.loadURL(standaloneUrl);
+    }
     return;
   }
-  win.loadFile(path.join(__dirname, 'setup.html'));
+
+  const localAlive = await checkLocalhostAlive('http://localhost:3000');
+  if (localAlive) {
+    if (!win.isDestroyed()) {
+      win.loadURL('http://localhost:3000');
+    }
+    return;
+  }
+  if (!win.isDestroyed()) {
+    win.loadFile(path.join(__dirname, 'setup.html'));
+  }
 }
 
 // ── Floating Bubble State & Helpers ───────────────────────────
@@ -1692,7 +1840,7 @@ function createWindow(options = {}) {
   });
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    const activeUrl = getConfiguredUrl() || mainWindow.webContents.getURL();
+    const activeUrl = getActiveWorkspaceOriginUrl();
     if (isSameAppOrAuthOrigin(url, activeUrl)) {
       return { action: 'allow' };
     }
@@ -1702,7 +1850,7 @@ function createWindow(options = {}) {
 
   mainWindow.webContents.on('will-navigate', (event, targetUrl) => {
     if (targetUrl.startsWith('file://') && targetUrl.endsWith('setup.html')) return;
-    const activeUrl = getConfiguredUrl() || mainWindow.webContents.getURL();
+    const activeUrl = getActiveWorkspaceOriginUrl();
     if (isSameAppOrAuthOrigin(targetUrl, activeUrl)) return;
     event.preventDefault();
     safeOpenExternal(targetUrl);
@@ -1730,14 +1878,6 @@ function buildTrayMenu() {
         if (mainWindow.isMinimized()) mainWindow.restore();
         mainWindow.show();
         mainWindow.focus();
-      },
-    },
-    {
-      label: 'Change Live Web URL',
-      click: () => {
-        if (!mainWindow || mainWindow.isDestroyed()) createWindow();
-        mainWindow.show();
-        mainWindow.loadFile(path.join(__dirname, 'setup.html'));
       },
     },
     { type: 'separator' },
@@ -2765,6 +2905,11 @@ if (!gotSingleLock) {
 
   app.on('before-quit', () => {
     isQuitting = true;
+    stopEmbeddedServer();
+  });
+
+  app.on('will-quit', () => {
+    stopEmbeddedServer();
   });
 
   app.on('window-all-closed', () => {
