@@ -33,7 +33,7 @@ function GoogleIcon() {
 }
 
 export default function LoginPage() {
-  const { login, signInWithGoogle, sendPasswordReset, continueAsGuest, error, clearError } = useAuth();
+  const { login, signInWithGoogle, sendPasswordReset, error, clearError } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -42,12 +42,10 @@ export default function LoginPage() {
   const [googleBusy, setGoogleBusy] = useState(false);
   const [resetMode, setResetMode] = useState(false);
   const [resetSent, setResetSent] = useState(false);
-  const [allowGuestMode, setAllowGuestMode] = useState(true);
   const [allowGoogleAuth, setAllowGoogleAuth] = useState(true);
 
   useEffect(() => {
     void readSystemConfig().then((cfg) => {
-      setAllowGuestMode(cfg.allowGuestMode);
       setAllowGoogleAuth(cfg.allowGoogleAuth);
     });
   }, []);
@@ -247,21 +245,6 @@ export default function LoginPage() {
             Create one
           </Link>
         </div>
-
-        {allowGuestMode && (
-          <button
-            type="button"
-            className={styles.guestBtn}
-            onClick={() => {
-              continueAsGuest();
-              router.replace('/');
-            }}
-            aria-label="Continue to Local Workspace without an account"
-          >
-            <span>Continue in Local Mode (Offline)</span>
-            <ArrowRight size={14} />
-          </button>
-        )}
       </div>
 
       <div className={styles.footerTrust}>

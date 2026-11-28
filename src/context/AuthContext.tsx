@@ -165,13 +165,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [cloudWarning, setCloudWarning] = useState<string | null>(null);
 
   useEffect(() => {
-    // Check if user previously selected local/guest workspace mode
     try {
-      if (typeof localStorage !== 'undefined' && localStorage.getItem('life_os_guest_mode') === 'true') {
-        setUser(GUEST_USER);
-        setIsGuest(true);
-        setReady(true);
-        return;
+      if (typeof localStorage !== 'undefined' && localStorage.getItem('life_os_guest_mode')) {
+        localStorage.removeItem('life_os_guest_mode');
       }
     } catch {}
 
