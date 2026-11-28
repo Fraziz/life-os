@@ -60,6 +60,8 @@ test('Storage key classification separates books and secrets from managed KV', (
   assert.equal(isManagedKvKey('life_os_guest_vault_pin'), false);
   assert.equal(isManagedKvKey('life_os_guest_mode'), false);
   assert.equal(isManagedKvKey('life_os_kv_updated_v1'), false);
+  assert.equal(isManagedKvKey('life_os_sync_outbox_v1'), false);
+  assert.equal(isManagedKvKey('life_os_cached_auth_user_v1'), false);
 
   // Normal workspace KV keys must sync
   assert.equal(isManagedKvKey('life_os_tasks_v1'), true);

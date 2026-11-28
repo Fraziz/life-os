@@ -1,11 +1,18 @@
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import { getAnalytics, isSupported, type Analytics } from 'firebase/analytics';
 import { getAuth, type Auth } from 'firebase/auth';
-import { getFirestore, type Firestore } from 'firebase/firestore';
+import {
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  type Firestore,
+} from 'firebase/firestore';
 import { getStorage, type FirebaseStorage } from 'firebase/storage';
 import { FIREBASE_CLIENT_CONFIG } from './firebaseConfig';
 
 const firebaseConfig = FIREBASE_CLIENT_CONFIG;
+let firestoreInstance: Firestore | null = null;
 
 function isConfigReady(): boolean {
   return Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -37,7 +44,19 @@ export function getFirebaseDb(): Firestore {
     }
     throw new Error('Firebase is not ready yet. Refresh the page.');
   }
-  return getFirestore(app);
+  if (firestoreInstance) {
+    return firestoreInstance;
+  }
+  try {
+    firestoreInstance = initializeFirestore(app, {
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+      }),
+    });
+  } catch {
+    firestoreInstance = getFirestore(app);
+  }
+  return firestoreInstance;
 }
 
 export function getFirebaseStorage(): FirebaseStorage {

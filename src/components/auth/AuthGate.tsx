@@ -7,7 +7,6 @@ import { useAuth } from '@/context/AuthContext';
 import { hydrateFromCloud, startCloudSync, stopCloudSync } from '@/lib/cloudStore';
 import {
   DEFAULT_SYSTEM_CONFIG,
-  readSystemConfig,
   subscribeSystemConfig,
   type SystemConfig,
 } from '@/lib/systemConfig';
@@ -24,7 +23,7 @@ export default function AuthGate({
   children: React.ReactNode;
   shell: (content: React.ReactNode) => React.ReactNode;
 }) {
-  const { user, ready, cloudWarning, logout, isGuest, continueAsGuest } = useAuth();
+  const { user, ready, cloudWarning, logout, isGuest } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const [hydrateError, setHydrateError] = useState<string | null>(null);
@@ -183,10 +182,11 @@ export default function AuthGate({
     lastSyncedUid.current = activeAuthUid;
 
     let cancelled = false;
+    // Start local write capture immediately so offline edits made during initial hydration are queued safely
+    startCloudSync(activeAuthUid);
 
     (async () => {
       try {
-        // Hydrate from Firestore first so mount-time defaults do not race ahead of existing cloud data
         await hydrateFromCloud(activeAuthUid);
         if (cancelled) return;
         startCloudSync(activeAuthUid);
@@ -194,7 +194,11 @@ export default function AuthGate({
       } catch (err) {
         if (!cancelled) {
           startCloudSync(activeAuthUid);
-          setHydrateError(err instanceof Error ? err.message : 'Cloud sync not ready.');
+          if (typeof navigator === 'undefined' || navigator.onLine) {
+            setHydrateError(err instanceof Error ? err.message : null);
+          } else {
+            setHydrateError(null);
+          }
         }
       }
     })();
@@ -207,15 +211,26 @@ export default function AuthGate({
   }, [activeAuthUid, isGuest]);
 
   const [takingLong, setTakingLong] = useState(false);
-  const [allowGuestMode, setAllowGuestMode] = useState(true);
+  const [isOffline, setIsOffline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
 
-  // Safety timer: if auth takes more than 1 second, give user responsive bypass buttons
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onOnline = () => setIsOffline(false);
+    const onOffline = () => setIsOffline(true);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  // Safety timer: if auth takes more than 1 second, give user responsive Sign In action
   useEffect(() => {
     const timer = setTimeout(() => {
       setTakingLong(true);
-      void readSystemConfig().then((cfg) => {
-        setAllowGuestMode(cfg.allowGuestMode);
-      });
     }, 1000);
     return () => clearTimeout(timer);
   }, []);
@@ -284,25 +299,6 @@ export default function AuthGate({
             >
               Sign In
             </button>
-            {allowGuestMode && (
-              <button
-                type="button"
-                onClick={continueAsGuest}
-                style={{
-                  minHeight: '44px',
-                  padding: '0 18px',
-                  borderRadius: '10px',
-                  border: '1px solid var(--color-accent, #0d0f14)',
-                  background: 'var(--color-surface-2, #eaedf2)',
-                  color: 'var(--color-text, #0d0f14)',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                Continue in Local Mode
-              </button>
-            )}
           </div>
         )}
       </div>
@@ -471,7 +467,7 @@ export default function AuthGate({
     <AttachmentProvider>
       {shell(
         <>
-          {(cloudWarning || hydrateError) && !isGuest && (
+          {(cloudWarning || hydrateError) && !isGuest && !isOffline && (
             <div style={{ margin: '0 0 16px', padding: '12px 14px', borderRadius: 12, background: 'var(--color-warning-dim)', color: 'var(--color-warning)', fontSize: 13, lineHeight: 1.4 }}>
               {hydrateError || cloudWarning}
             </div>

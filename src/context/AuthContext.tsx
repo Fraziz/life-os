@@ -24,7 +24,12 @@ import { deleteObject, ref } from 'firebase/storage';
 import { explainFirebaseError, getFirebaseAuth, getFirebaseDb, getFirebaseStorage } from '@/lib/firebase';
 import { removeCurrentDeviceSession, revokeAllOtherDeviceSessions } from '@/lib/deviceSessions';
 import { idbClear } from '@/lib/idbStore';
-import { clearLocalWorkspaceSilently, stopCloudSync, wipeCloudKv } from '@/lib/cloudStore';
+import {
+  CACHED_AUTH_USER_KEY,
+  clearLocalWorkspaceSilently,
+  stopCloudSync,
+  wipeCloudKv,
+} from '@/lib/cloudStore';
 import { flushPendingBookSaves, wipeCloudBooks } from '@/lib/bookCloudSync';
 import { hashLocalPin, verifyLocalPin } from '@/lib/pinHash';
 
@@ -33,8 +38,43 @@ export interface AppUser {
   email: string | null;
   displayName: string | null;
   photoURL?: string | null;
+  emailVerified?: boolean;
   isGuest?: boolean;
   providerData?: Array<{ providerId: string }>;
+}
+
+function saveCachedAuthUser(u: User) {
+  if (typeof localStorage === 'undefined' || !u?.uid) return;
+  try {
+    const cached: AppUser = {
+      uid: u.uid,
+      email: u.email || null,
+      displayName: u.displayName || null,
+      photoURL: u.photoURL || null,
+      emailVerified: Boolean(u.emailVerified),
+      providerData: (u.providerData || []).map((p) => ({ providerId: p.providerId })),
+    };
+    localStorage.setItem(CACHED_AUTH_USER_KEY, JSON.stringify(cached));
+  } catch {}
+}
+
+function readCachedAuthUser(): AppUser | null {
+  if (typeof localStorage === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(CACHED_AUTH_USER_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AppUser;
+    return parsed && typeof parsed.uid === 'string' && parsed.uid ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearCachedAuthUser() {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.removeItem(CACHED_AUTH_USER_KEY);
+  } catch {}
 }
 
 export const GUEST_USER: AppUser = {
@@ -171,49 +211,90 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     } catch {}
 
+    // Immediately restore verified cached account so cold offline launches open straight into the workspace
+    const cachedAccount = readCachedAuthUser();
+    if (cachedAccount) {
+      setUser(cachedAccount);
+      setIsGuest(false);
+      setReady(true);
+    }
+
     let unsub = () => {};
-    // Safety fallback: ensure ready is set within 700ms so localhost dev mode or
-    // adblockers/network delays never freeze the app on an infinite loading spinner
     const fallbackTimer = setTimeout(() => {
       setReady(true);
-    }, 700);
+    }, 900);
 
     try {
       const auth = getFirebaseAuth();
+      void setPersistence(auth, browserLocalPersistence).catch(() => undefined);
+
       unsub = onAuthStateChanged(auth, async (next) => {
         clearTimeout(fallbackTimer);
         if (next) {
+          saveCachedAuthUser(next);
           await syncActiveLocalAccount(next.uid);
-        }
-        setUser(next);
-        setIsGuest(false);
-        setReady(true);
-        if (next) {
-          try {
-            void syncUserDirectoryProfile(next);
-            const record = await readOwner();
-            setOwner(record);
-            setOwnerExists(Boolean(record));
-            setCloudWarning(null);
-          } catch (err) {
-            setCloudWarning(explainFirebaseError(err));
+          setUser(next);
+          setIsGuest(false);
+          setReady(true);
+          if (typeof navigator === 'undefined' || navigator.onLine) {
+            try {
+              void syncUserDirectoryProfile(next);
+              const record = await readOwner();
+              setOwner(record);
+              setOwnerExists(Boolean(record));
+              setCloudWarning(null);
+            } catch (err) {
+              setCloudWarning(explainFirebaseError(err));
+            }
           }
         } else {
+          // If offline and we have a previously verified cached account on this device, keep the user signed in offline
+          const offlineCached = readCachedAuthUser();
+          if (typeof navigator !== 'undefined' && !navigator.onLine && offlineCached) {
+            setUser(offlineCached);
+            setIsGuest(false);
+            setReady(true);
+            return;
+          }
+          clearCachedAuthUser();
+          setUser(null);
+          setIsGuest(false);
+          setReady(true);
           setOwner(null);
-          void readOwner().then((record) => {
-            setOwner(record);
-            setOwnerExists(Boolean(record));
-          });
+          if (typeof navigator === 'undefined' || navigator.onLine) {
+            void readOwner().then((record) => {
+              setOwner(record);
+              setOwnerExists(Boolean(record));
+            });
+          }
         }
       });
     } catch (err) {
       clearTimeout(fallbackTimer);
-      setError(explainFirebaseError(err));
+      if (!cachedAccount) {
+        setError(explainFirebaseError(err));
+      }
       setReady(true);
+    }
+
+    const handleOnlineRefresh = () => {
+      try {
+        const current = getFirebaseAuth().currentUser;
+        if (current) {
+          void current.getIdToken(true).catch(() => undefined);
+          void syncUserDirectoryProfile(current);
+        }
+      } catch {}
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', handleOnlineRefresh);
     }
 
     return () => {
       clearTimeout(fallbackTimer);
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('online', handleOnlineRefresh);
+      }
       unsub();
     };
   }, []);
@@ -235,7 +316,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setTimeout(() => reject(new Error('Connection timed out. Check your internet connection or Firebase setup.')), 10000)
       );
       const cred = await Promise.race([authPromise, timeoutPromise]);
+      saveCachedAuthUser(cred.user);
       await syncActiveLocalAccount(cred.user.uid);
+      saveCachedAuthUser(cred.user);
       setIsGuest(false);
       setUser(cred.user);
       try {
@@ -269,6 +352,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
       await syncActiveLocalAccount(cred.user.uid);
+      saveCachedAuthUser(cred.user);
       setIsGuest(false);
       setUser(cred.user);
       try {
@@ -294,6 +378,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       provider.setCustomParameters({ prompt: 'select_account' });
       const cred = await signInWithPopup(auth, provider);
       await syncActiveLocalAccount(cred.user.uid);
+      saveCachedAuthUser(cred.user);
       setIsGuest(false);
       setUser(cred.user);
       try {
@@ -325,7 +410,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const currentUid = !isGuest ? getFirebaseAuth().currentUser?.uid : undefined;
       await flushPendingBookSaves(currentUid);
-      await stopCloudSync({ flushWrites: true });
+      await stopCloudSync({ flushWrites: true, clearOutbox: true });
       if (!isGuest) {
         const current = getFirebaseAuth().currentUser;
         if (current) await removeCurrentDeviceSession(current.uid);
@@ -334,6 +419,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore
     } finally {
+      clearCachedAuthUser();
       try {
         localStorage.removeItem('life_os_guest_mode');
       } catch {}
@@ -520,6 +606,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw new Error(message);
     }
 
+    clearCachedAuthUser();
     try {
       localStorage.removeItem('life_os_guest_mode');
     } catch {}

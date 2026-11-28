@@ -4,6 +4,12 @@ import { readUpdateMeta, touchUpdateMeta } from './localStore';
 import { idbClear } from './idbStore';
 
 const PREFIX = 'life_os_';
+export const SYNC_OUTBOX_KEY = 'life_os_sync_outbox_v1';
+export const CACHED_AUTH_USER_KEY = 'life_os_cached_auth_user_v1';
+export const SYNC_STATE_EVENT = 'life_os_sync_state';
+
+export type CloudSyncState = 'synced' | 'syncing' | 'offline';
+
 const rawSetItem = typeof Storage !== 'undefined' ? Storage.prototype.setItem : undefined;
 const rawRemoveItem = typeof Storage !== 'undefined' ? Storage.prototype.removeItem : undefined;
 const rawClear = typeof Storage !== 'undefined' ? Storage.prototype.clear : undefined;
@@ -15,6 +21,69 @@ let timer: ReturnType<typeof setTimeout> | null = null;
 let patched = false;
 let unsubscribeSnapshot: (() => void) | null = null;
 let hydrationEpoch = 0;
+
+interface StoredSyncOutbox {
+  uid: string;
+  updatedKeys: string[];
+  deletedKeys: string[];
+}
+
+function dispatchSyncState(state: CloudSyncState, pendingCount = 0) {
+  if (typeof window === 'undefined') return;
+  setTimeout(() => {
+    window.dispatchEvent(
+      new CustomEvent(SYNC_STATE_EVENT, {
+        detail: { state, pendingCount },
+      })
+    );
+  }, 0);
+}
+
+function persistOutbox() {
+  if (typeof localStorage === 'undefined' || !activeUid) return;
+  try {
+    const payload: StoredSyncOutbox = {
+      uid: activeUid,
+      updatedKeys: Array.from(pending.keys()),
+      deletedKeys: Array.from(pendingDeletions),
+    };
+    if (payload.updatedKeys.length === 0 && payload.deletedKeys.length === 0) {
+      if (rawRemoveItem) rawRemoveItem.call(localStorage, SYNC_OUTBOX_KEY);
+      else localStorage.removeItem(SYNC_OUTBOX_KEY);
+    } else {
+      const str = JSON.stringify(payload);
+      if (rawSetItem) rawSetItem.call(localStorage, SYNC_OUTBOX_KEY, str);
+      else localStorage.setItem(SYNC_OUTBOX_KEY, str);
+    }
+  } catch {}
+}
+
+function hydrateOutboxForUid(uid: string) {
+  if (typeof localStorage === 'undefined' || !uid) return;
+  try {
+    const raw = localStorage.getItem(SYNC_OUTBOX_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as StoredSyncOutbox;
+    if (!parsed || parsed.uid !== uid) return;
+
+    if (Array.isArray(parsed.updatedKeys)) {
+      for (const key of parsed.updatedKeys) {
+        if (!isManagedKvKey(key)) continue;
+        const val = localStorage.getItem(key);
+        if (val !== null) {
+          pending.set(key, val);
+        }
+      }
+    }
+    if (Array.isArray(parsed.deletedKeys)) {
+      for (const key of parsed.deletedKeys) {
+        if (isManagedKvKey(key) && !pending.has(key)) {
+          pendingDeletions.add(key);
+        }
+      }
+    }
+  } catch {}
+}
 
 function kvRef(uid: string, key: string) {
   return doc(getFirebaseDb(), 'users', uid, 'kv', key);
@@ -43,7 +112,9 @@ export function isManagedKvKey(key: string): boolean {
     key === 'life_os_active_uid' ||
     key === 'life_os_guest_vault_pin' ||
     key === 'life_os_guest_mode' ||
-    key === 'life_os_light_default_migrated_v1'
+    key === 'life_os_light_default_migrated_v1' ||
+    key === SYNC_OUTBOX_KEY ||
+    key === CACHED_AUTH_USER_KEY
   ) {
     return false;
   }
@@ -159,24 +230,46 @@ export async function flushCloudNow(): Promise<void> {
     return;
   }
 
-  // Never flush to Firestore unless the currently authenticated Firebase user matches activeUid
+  if (pending.size === 0 && pendingDeletions.size === 0) {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      dispatchSyncState('offline', 0);
+    } else {
+      dispatchSyncState('synced', 0);
+    }
+    return;
+  }
+
+  // When offline, keep all edits safely in localStorage + durable outbox until online reconnects
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    persistOutbox();
+    dispatchSyncState('offline', pending.size + pendingDeletions.size);
+    return;
+  }
+
+  // Verify Firebase Auth matches activeUid; if Firebase Auth is still initializing, keep outbox intact
   let currentAuthUid: string | null = null;
   try {
     currentAuthUid = getFirebaseAuth().currentUser?.uid || null;
   } catch {
     currentAuthUid = null;
   }
-  if (!currentAuthUid || currentAuthUid !== activeUid) {
+  if (!currentAuthUid) {
+    persistOutbox();
+    return;
+  }
+  if (currentAuthUid !== activeUid) {
     pending.clear();
     pendingDeletions.clear();
+    persistOutbox();
     return;
   }
 
-  if (pending.size === 0 && pendingDeletions.size === 0) return;
-
   const uid = activeUid;
   const db = getFirebaseDb();
-  
+  const meta = readUpdateMeta();
+
+  dispatchSyncState('syncing', pending.size + pendingDeletions.size);
+
   const entriesToSet = Array.from(pending.entries());
   pending = new Map();
 
@@ -184,12 +277,12 @@ export async function flushCloudNow(): Promise<void> {
   pendingDeletions = new Set();
 
   try {
-    // Commit updates/creations
+    // Commit updates/creations preserving local edit timestamps so offline edits win cleanly
     for (let i = 0; i < entriesToSet.length; i += 400) {
       const chunk = entriesToSet.slice(i, i + 400);
       const batch = writeBatch(db);
       chunk.forEach(([key, value]) => {
-        const updatedAt = Date.now();
+        const updatedAt = meta[key] || Date.now();
         let safeValue = value;
         // Guard against Firestore 1MB single-document quota limit for generic KV keys
         if (typeof value === 'string' && value.length > 900000) {
@@ -209,16 +302,34 @@ export async function flushCloudNow(): Promise<void> {
       });
       await batch.commit();
     }
+
+    persistOutbox();
+    dispatchSyncState('synced', pending.size + pendingDeletions.size);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('life_os_writing_done'));
+    }
   } catch (err: unknown) {
     const code = typeof err === 'object' && err && 'code' in err ? String((err as { code: string }).code) : '';
     if (code === 'permission-denied' || code === 'unauthenticated') {
-      // Drop stale entries on auth failure rather than re-queuing them across sessions
+      persistOutbox();
       return;
     }
-    // If transient network flush fails while still authenticated for this user, re-queue updates (not deletions across sign-out)
-    console.warn('[LifeOS] Cloud flush failed, will retry:', err);
-    entriesToSet.forEach(([k, v]) => pending.set(k, v));
-    scheduleFlush();
+    // Re-queue updates & deletions into durable outbox so they sync automatically when online
+    console.warn('[LifeOS] Cloud flush deferred (offline/network), queued in outbox:', err);
+    entriesToSet.forEach(([k, v]) => {
+      if (!pending.has(k)) pending.set(k, v);
+    });
+    entriesToDelete.forEach((k) => {
+      if (!pending.has(k)) pendingDeletions.add(k);
+    });
+    persistOutbox();
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      dispatchSyncState('offline', pending.size + pendingDeletions.size);
+    } else {
+      setTimeout(() => {
+        if (activeUid === uid) void flushCloudNow();
+      }, 4000);
+    }
   }
 }
 
@@ -239,6 +350,7 @@ function patchLocalStorage() {
       touchUpdateMeta(key);
       pendingDeletions.delete(key);
       pending.set(key, value);
+      persistOutbox();
       scheduleFlush();
       // Notify UI asynchronously that a write is in progress so sync indicator can show safely
       if (typeof window !== 'undefined') {
@@ -255,6 +367,7 @@ function patchLocalStorage() {
       if (this === localStorage && isManagedKvKey(key) && activeUid) {
         pending.delete(key);
         pendingDeletions.add(key);
+        persistOutbox();
         scheduleFlush();
       }
     };
@@ -270,6 +383,7 @@ function patchLocalStorage() {
             pendingDeletions.add(k);
           }
         });
+        persistOutbox();
         scheduleFlush();
       }
       rawClear.call(this);
@@ -300,16 +414,30 @@ export async function hydrateFromCloud(uid: string): Promise<boolean> {
     else localStorage.setItem('life_os_active_uid', uid);
   }
 
-  const fetchDocsPromise = getDocs(collection(getFirebaseDb(), 'users', uid, 'kv'));
-  const timeoutPromise = new Promise<null>((resolve) => setTimeout(() => resolve(null), 12000));
+  activeUid = uid;
+  patchLocalStorage();
+  if (sameAccountSession) {
+    hydrateOutboxForUid(uid);
+  }
+
+  const isOfflineNow = typeof navigator !== 'undefined' && !navigator.onLine;
+  const fetchDocsPromise = getDocs(collection(getFirebaseDb(), 'users', uid, 'kv')).catch(() => null);
+  const timeoutMs = isOfflineNow ? 1200 : 10000;
+  const timeoutPromise = new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs));
   
   const snap = await Promise.race([fetchDocsPromise, timeoutPromise]);
   if (myEpoch !== hydrationEpoch) return false;
   if (!snap) {
     activeUid = uid;
+    if (isOfflineNow) {
+      dispatchSyncState('offline', pending.size + pendingDeletions.size);
+    }
     if (typeof window !== 'undefined') {
       setTimeout(() => {
         window.dispatchEvent(new CustomEvent('life_os_cloud_synced'));
+        (window as Window & {
+          sarilingDesktop?: { notifyWorkspaceReady?: () => void };
+        }).sarilingDesktop?.notifyWorkspaceReady?.();
       }, 0);
     }
     return false;
@@ -379,6 +507,14 @@ export function startCloudSync(uid: string) {
 
   activeUid = uid;
   patchLocalStorage();
+  hydrateOutboxForUid(uid);
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    dispatchSyncState('offline', pending.size + pendingDeletions.size);
+  } else if (pending.size > 0 || pendingDeletions.size > 0) {
+    scheduleFlush();
+  } else {
+    dispatchSyncState('synced', 0);
+  }
 
   // Attach real-time Firestore listener so changes on other devices sync instantly
   try {
@@ -448,6 +584,17 @@ export function startCloudSync(uid: string) {
   const flush = () => {
     void flushCloudNow();
   };
+  const handleOnline = () => {
+    if (!activeUid) return;
+    hydrateOutboxForUid(activeUid);
+    dispatchSyncState('syncing', pending.size + pendingDeletions.size);
+    void hydrateFromCloud(activeUid).then(() => flushCloudNow());
+  };
+  const handleOffline = () => {
+    dispatchSyncState('offline', pending.size + pendingDeletions.size);
+  };
+  window.addEventListener('online', handleOnline);
+  window.addEventListener('offline', handleOffline);
   window.addEventListener('pagehide', flush);
   window.addEventListener('beforeunload', flush);
   document.addEventListener('visibilitychange', () => {
@@ -455,7 +602,7 @@ export function startCloudSync(uid: string) {
   });
 }
 
-export async function stopCloudSync(options: { flushWrites?: boolean } = {}) {
+export async function stopCloudSync(options: { flushWrites?: boolean; clearOutbox?: boolean } = {}) {
   hydrationEpoch += 1;
   if (timer) {
     clearTimeout(timer);
@@ -465,12 +612,23 @@ export async function stopCloudSync(options: { flushWrites?: boolean } = {}) {
     unsubscribeSnapshot();
     unsubscribeSnapshot = null;
   }
-  pendingDeletions.clear();
   if (options.flushWrites) {
     await flushCloudNow();
   }
-  pending.clear();
-  pendingDeletions.clear();
+  if (options.clearOutbox) {
+    pending.clear();
+    pendingDeletions.clear();
+    if (typeof localStorage !== 'undefined') {
+      try {
+        if (rawRemoveItem) rawRemoveItem.call(localStorage, SYNC_OUTBOX_KEY);
+        else localStorage.removeItem(SYNC_OUTBOX_KEY);
+      } catch {}
+    }
+  } else {
+    persistOutbox();
+    pending.clear();
+    pendingDeletions.clear();
+  }
   activeUid = null;
 }
 

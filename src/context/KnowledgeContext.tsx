@@ -1083,10 +1083,24 @@ export function KnowledgeProvider({ children }: { children: ReactNode }) {
     const flushBooks = () => {
       if (uid) void flushPendingBookSaves(uid);
     };
+    const syncOfflineBooksOnReconnect = () => {
+      if (!uid) return;
+      void flushPendingBookSaves(uid);
+      const deletedIds = getDeletedBookIds();
+      for (const delId of deletedIds) {
+        void deleteBookFromCloud(uid, delId);
+      }
+      for (const localDoc of docsRef.current) {
+        if (isTrueBookOrVideo(localDoc) && !deletedIds.has(localDoc.id) && !localDoc.syncedWithCloud) {
+          queueBookSaveToCloud(uid, localDoc, 400);
+        }
+      }
+    };
     const onVisibilityChange = () => {
       if (document.visibilityState === 'hidden') flushBooks();
     };
     if (typeof window !== 'undefined') {
+      window.addEventListener('online', syncOfflineBooksOnReconnect);
       window.addEventListener('pagehide', flushBooks);
       window.addEventListener('beforeunload', flushBooks);
       document.addEventListener('visibilitychange', onVisibilityChange);
@@ -1095,6 +1109,7 @@ export function KnowledgeProvider({ children }: { children: ReactNode }) {
     return () => {
       isCancelled = true;
       if (typeof window !== 'undefined') {
+        window.removeEventListener('online', syncOfflineBooksOnReconnect);
         window.removeEventListener('pagehide', flushBooks);
         window.removeEventListener('beforeunload', flushBooks);
         document.removeEventListener('visibilitychange', onVisibilityChange);

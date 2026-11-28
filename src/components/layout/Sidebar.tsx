@@ -26,6 +26,7 @@ import { useSettings } from '@/context/SettingsContext';
 import { useAuth } from '@/context/AuthContext';
 import { useTour } from '@/context/TourContext';
 import { usePwaInstall } from '@/utils/usePwaInstall';
+import { SYNC_STATE_EVENT, type CloudSyncState } from '@/lib/cloudStore';
 import Logo from '@/components/ui/Logo';
 import styles from './Sidebar.module.css';
 
@@ -93,11 +94,38 @@ export default function Sidebar({
   const { startTour, isOpen: isTourOpen } = useTour();
   const { canPromptInstall, isStandalone, promptInstall } = usePwaInstall();
 
+  const [syncState, setSyncState] = useState<CloudSyncState>(() =>
+    typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'synced'
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onOnline = () => setSyncState('syncing');
+    const onOffline = () => setSyncState('offline');
+    const onSyncState = (e: Event) => {
+      const detail = (e as CustomEvent<{ state?: CloudSyncState }>).detail;
+      if (detail?.state) setSyncState(detail.state);
+    };
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    window.addEventListener(SYNC_STATE_EVENT, onSyncState);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener(SYNC_STATE_EVENT, onSyncState);
+    };
+  }, []);
+
   const userDisplayName =
     user?.displayName ||
     settings?.profile?.displayName ||
     (user?.email ? user.email.split('@')[0] : 'User');
-  const userSubtitle = user?.email || settings?.profile?.name || 'Personal Space';
+  const userSubtitle =
+    syncState === 'offline'
+      ? 'Offline · Saved locally'
+      : syncState === 'syncing'
+      ? 'Syncing to cloud…'
+      : user?.email || settings?.profile?.name || 'Personal Space';
   const userInitials = (userDisplayName || 'U').slice(0, 2).toUpperCase();
 
   // Desktop hover rail state
