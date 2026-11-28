@@ -1,14 +1,18 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Check, Pencil, Play, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { playSuccessChime } from '@/utils/soundAndDopamine';
 import { useConfirm } from '@/context/ConfirmContext';
+import { useFocus } from '@/context/FocusContext';
 import {
   DEFAULT_DAILY_ROUTINE,
   ROUTINE_STORAGE_KEY,
   PROGRESS_STORAGE_KEY,
   getTodayDateKey,
+  parseMinutesRange,
+  computeRoutineFocusMinutes,
   notifyDailyRoutineUpdated,
   clearDailyRoutineReminderDoneToday,
   type RoutineBlock,
@@ -16,28 +20,9 @@ import {
 } from '@/utils/dailyRoutineReminder';
 import styles from './DailyRoutineChecklist.module.css';
 
-function parseMinutesRange(timeRange: string): { startMinute?: number; endMinute?: number } {
-  const match = timeRange.match(/(\d{1,2}):(\d{2})\s*(AM|PM)?\s*[–-]\s*(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
-  if (!match) return {};
-  const toMin = (hStr: string, mStr: string, mer?: string) => {
-    let h = parseInt(hStr, 10);
-    const m = parseInt(mStr, 10) || 0;
-    if (mer) {
-      const upper = mer.toUpperCase();
-      if (upper === 'PM' && h < 12) h += 12;
-      if (upper === 'AM' && h === 12) h = 0;
-    }
-    return h * 60 + m;
-  };
-  const endMer = match[6];
-  const startMer = match[3] || endMer;
-  return {
-    startMinute: toMin(match[1], match[2], startMer),
-    endMinute: toMin(match[4], match[5], endMer),
-  };
-}
-
 export default function DailyRoutineChecklist() {
+  const router = useRouter();
+  const { selectFocusRoutine } = useFocus();
   const { confirm: confirmDialog } = useConfirm();
   const [blocks, setBlocks] = useState<RoutineBlock[]>([]);
   const [progress, setProgress] = useState<DailyProgressState>({
@@ -349,6 +334,20 @@ export default function DailyRoutineChecklist() {
                   </div>
 
                   <div className={styles.blockActions}>
+                    {!isDone && (
+                      <button
+                        type="button"
+                        className={styles.focusBlockBtn}
+                        onClick={() => {
+                          selectFocusRoutine(block, { autoStart: true });
+                          router.push('/focus');
+                        }}
+                        title={`Start Focus Mode (${computeRoutineFocusMinutes(block).durationMinutes}m scheduled)`}
+                      >
+                        <Play size={11} />
+                        <span>Focus · {computeRoutineFocusMinutes(block).durationMinutes}m</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       className={styles.iconBtn}

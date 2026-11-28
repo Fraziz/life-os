@@ -1233,6 +1233,176 @@
         background: rgba(128, 128, 128, 0.12);
       }
 
+      /* ── Docked Focus Space Studio (Synced with /focus) ── */
+      .focusTabDot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--btn-primary-bg);
+        flex-shrink: 0;
+      }
+
+      .focusStudioWrap {
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+      }
+
+      .focusStudioCard {
+        background: var(--bg-well);
+        border: 1px solid var(--border-subtle);
+        border-radius: 13px;
+        padding: 13px 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 11px;
+      }
+
+      .focusModeTabs {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        width: 100%;
+        padding: 3px;
+        border-radius: 999px;
+        background: var(--bg-subwell);
+        border: 1px solid var(--border-subtle);
+        flex-wrap: wrap;
+      }
+
+      .focusModeBtn {
+        height: 24px;
+        padding: 0 9px;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 10.4px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 0.14s ease;
+      }
+
+      .focusModeBtn:hover {
+        color: var(--text-main);
+      }
+
+      .focusModeBtn.active {
+        background: var(--bg-card);
+        color: var(--text-main);
+        border-color: var(--border-subtle);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+      }
+
+      .focusTimerDisplay {
+        width: 100%;
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        padding: 14px 12px 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .focusTimerDigits {
+        font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 36px;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+        color: var(--text-main);
+      }
+
+      .focusProgressTrack {
+        width: 100%;
+        max-width: 220px;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--bg-well);
+        overflow: hidden;
+      }
+
+      .focusProgressFill {
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        background: var(--btn-primary-bg);
+        transition: width 0.4s ease;
+      }
+
+      .focusTimerMeta {
+        font-size: 9.8px;
+        font-weight: 700;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+      }
+
+      .focusTargetCard {
+        background: var(--bg-subwell);
+        border: 1px solid var(--border-subtle);
+        border-radius: 11px;
+        padding: 11px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .focusTargetTop {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+
+      .focusTargetTitle {
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.32;
+        letter-spacing: -0.015em;
+        color: var(--text-main);
+        word-break: break-word;
+      }
+
+      .focusStepsList {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        padding-top: 6px;
+        border-top: 1px solid var(--border-subtle);
+      }
+
+      .focusRowBtn {
+        height: 24px;
+        padding: 0 8px;
+        border-radius: 6px;
+        border: 1px solid var(--border-subtle);
+        background: var(--bg-card);
+        color: var(--text-secondary);
+        font-size: 10px;
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        cursor: pointer;
+        flex-shrink: 0;
+        white-space: nowrap;
+        transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      }
+
+      .focusRowBtn:hover {
+        background: var(--btn-primary-bg);
+        border-color: var(--btn-primary-bg);
+        color: var(--btn-primary-fg);
+      }
+
       .hidden {
         display: none !important;
       }
@@ -1315,6 +1485,11 @@
         <!-- Category Tabs -->
         <nav id="filter-tabs" class="filterTabs" aria-label="Sidebar Views">
           <button type="button" class="filterTab active" data-tab="all">All</button>
+          <button type="button" class="filterTab" data-tab="focus">
+            <span id="tab-focus-dot" class="focusTabDot hidden" aria-hidden="true"></span>
+            <span>Focus</span>
+            <span id="tab-focus-badge" class="tabBadge hidden">25:00</span>
+          </button>
           <button type="button" class="filterTab" data-tab="tasks">
             <span>Tasks</span>
             <span id="tab-tasks-count" class="tabBadge">0</span>
@@ -1384,6 +1559,48 @@
             <button type="submit" class="quickSubmitBtn">Add</button>
           </form>
 
+          <!-- Docked Focus Space View (Synced with /focus + Routine Time Window) -->
+          <section id="focus-space-section" class="focusStudioWrap hidden" aria-label="Focus Space">
+            <div class="focusStudioCard">
+              <div id="focus-mode-tabs" class="focusModeTabs">
+                <button id="fmode-routine" type="button" class="focusModeBtn hidden" data-fmode="routine_block">Block Time</button>
+                <button id="fmode-pomodoro" type="button" class="focusModeBtn active" data-fmode="pomodoro">Pomodoro</button>
+                <button id="fmode-short" type="button" class="focusModeBtn" data-fmode="short_break">Short</button>
+                <button id="fmode-long" type="button" class="focusModeBtn" data-fmode="long_break">Long</button>
+              </div>
+
+              <div class="focusTimerDisplay">
+                <div id="focus-timer-digits" class="focusTimerDigits">25:00</div>
+                <div class="focusProgressTrack">
+                  <div id="focus-progress-fill" class="focusProgressFill"></div>
+                </div>
+                <div id="focus-timer-meta" class="focusTimerMeta">POMODORO · READY</div>
+              </div>
+
+              <div class="actionRow" style="width: 100%;">
+                <button id="btn-focus-toggle" type="button" class="btnPrimary">Start Focus</button>
+                <button id="btn-focus-reset" type="button" class="btnGhost">Reset</button>
+                <button id="btn-focus-finish" type="button" class="btnGhost">Done</button>
+              </div>
+            </div>
+
+            <div class="focusTargetCard">
+              <div class="focusTargetTop">
+                <span id="focus-target-badge" class="miniTag">CURRENT TARGET</span>
+                <button id="btn-open-full-focus" type="button" class="sectionAction">Full Focus →</button>
+              </div>
+              <div id="focus-target-title" class="focusTargetTitle">Focus Session</div>
+              <div id="focus-target-steps" class="focusStepsList hidden"></div>
+            </div>
+
+            <div class="sectionBlock">
+              <div class="sectionHeader">
+                <span>Send Routine or Task to Focus</span>
+              </div>
+              <div id="focus-picker-list" class="queueList"></div>
+            </div>
+          </section>
+
           <!-- Tasks & Deadlines Section -->
           <section id="tasks-section" class="sectionBlock">
             <div class="sectionHeader">
@@ -1442,7 +1659,25 @@
       const tabTasksCountEl = document.getElementById('tab-tasks-count');
       const tabRoutineCountEl = document.getElementById('tab-routine-count');
       const tabRemindersCountEl = document.getElementById('tab-reminders-count');
+      const tabFocusDotEl = document.getElementById('tab-focus-dot');
+      const tabFocusBadgeEl = document.getElementById('tab-focus-badge');
       const focusBoxEl = document.getElementById('focus-box');
+      const focusSpaceSectionEl = document.getElementById('focus-space-section');
+      const fmodeRoutineEl = document.getElementById('fmode-routine');
+      const fmodePomodoroEl = document.getElementById('fmode-pomodoro');
+      const fmodeShortEl = document.getElementById('fmode-short');
+      const fmodeLongEl = document.getElementById('fmode-long');
+      const focusTimerDigitsEl = document.getElementById('focus-timer-digits');
+      const focusProgressFillEl = document.getElementById('focus-progress-fill');
+      const focusTimerMetaEl = document.getElementById('focus-timer-meta');
+      const btnFocusToggleEl = document.getElementById('btn-focus-toggle');
+      const btnFocusResetEl = document.getElementById('btn-focus-reset');
+      const btnFocusFinishEl = document.getElementById('btn-focus-finish');
+      const focusTargetBadgeEl = document.getElementById('focus-target-badge');
+      const focusTargetTitleEl = document.getElementById('focus-target-title');
+      const focusTargetStepsEl = document.getElementById('focus-target-steps');
+      const focusPickerListEl = document.getElementById('focus-picker-list');
+      const btnOpenFullFocusEl = document.getElementById('btn-open-full-focus');
 
       const tasksSectionEl = document.getElementById('tasks-section');
       const tasksListEl = document.getElementById('tasks-list');
@@ -1467,9 +1702,48 @@
 
       let activeTab = 'all';
       let lastSnapshot = null;
+      let liveFocusState = null;
+      let focusUiTimer = null;
       let soundEnabled = true;
       let edgeBlinkEnabled = true;
       const expandedKeys = new Set();
+
+      function formatFocusClock(totalSeconds) {
+        const s = Math.max(0, Math.floor(totalSeconds));
+        if (s >= 3600) {
+          const h = Math.floor(s / 3600);
+          const m = Math.floor((s % 3600) / 60);
+          const r = s % 60;
+          return h + ':' + String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+        }
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+      }
+
+      function computeFocusRemaining(fs) {
+        if (!fs) return { remSec: 1500, durSec: 1500, isRunning: false, isPausedMid: false };
+        const durSec = fs.durationSeconds || 1500;
+        let isRunning = Boolean(fs.isRunning);
+        let remSec = typeof fs.pausedSecondsRemaining === 'number' ? fs.pausedSecondsRemaining : durSec;
+        const now = Date.now();
+        if (isRunning && fs.mode !== 'flow' && typeof fs.endTimeMs === 'number') {
+          remSec = Math.max(0, Math.ceil((fs.endTimeMs - now) / 1000));
+          if (remSec <= 0) isRunning = false;
+        } else if (isRunning && fs.mode === 'flow' && fs.runStartedAtMs) {
+          remSec = (fs.accumulatedElapsedSeconds || 0) + Math.max(0, Math.floor((now - fs.runStartedAtMs) / 1000));
+        }
+        const isPausedMid = Boolean(!isRunning && ((fs.accumulatedElapsedSeconds || 0) > 0 || (remSec > 0 && remSec < durSec)));
+        return { remSec, durSec, isRunning, isPausedMid };
+      }
+
+      function switchSidebarTab(nextTab) {
+        activeTab = nextTab || 'all';
+        document.querySelectorAll('.filterTab').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-tab') === activeTab);
+        });
+        applyTabVisibility();
+      }
 
       // ── Website-Matched Web Audio Feedback (src/utils/soundAndDopamine.ts) ──
       let audioCtx = null;
@@ -1607,12 +1881,15 @@
       function applyTabVisibility() {
         const ready = Boolean(lastSnapshot && lastSnapshot.ready);
         if (!ready) {
+          focusSpaceSectionEl.classList.add('hidden');
           tasksSectionEl.classList.add('hidden');
           routineSectionEl.classList.add('hidden');
           remindersSectionEl.classList.add('hidden');
           return;
         }
         focusBoxEl.classList.toggle('hidden', activeTab !== 'all');
+        quickAddFormEl.classList.toggle('hidden', activeTab === 'focus');
+        focusSpaceSectionEl.classList.toggle('hidden', activeTab !== 'focus');
         tasksSectionEl.classList.toggle('hidden', activeTab !== 'all' && activeTab !== 'tasks');
         routineSectionEl.classList.toggle('hidden', activeTab !== 'all' && activeTab !== 'routine');
         remindersSectionEl.classList.toggle('hidden', activeTab !== 'all' && activeTab !== 'reminders');
@@ -1694,6 +1971,31 @@
         }
 
         row.appendChild(main);
+
+        if ((item.kind === 'routine' || item.kind === 'task') && !item.isDone) {
+          const focusBtn = document.createElement('button');
+          focusBtn.type = 'button';
+          focusBtn.className = 'focusRowBtn';
+          const minsLabel = item.focusMinutes ? item.focusMinutes + 'm' : 'Focus';
+          focusBtn.title = item.kind === 'routine'
+            ? 'Start Focus on this routine block (' + minsLabel + ')'
+            : 'Start Focus on this task (' + minsLabel + ')';
+          focusBtn.innerHTML =
+            '<svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="5 3 19 12 5 21 5 3"/></svg>' +
+            '<span>' + (item.kind === 'routine' ? 'Focus · ' + minsLabel : 'Focus') + '</span>';
+          focusBtn.onclick = async (e) => {
+            e.stopPropagation();
+            focusBtn.disabled = true;
+            playSubtaskTick();
+            await window.sarilingPopover?.focusStartTarget({
+              kind: item.kind,
+              id: item.id,
+              autoStart: true,
+            });
+            switchSidebarTab('focus');
+          };
+          row.appendChild(focusBtn);
+        }
 
         let subWrap = null;
         if (hasChildren) {
@@ -1787,9 +2089,205 @@
         return group;
       }
 
+      function renderFocusSpaceUI() {
+        const fs = liveFocusState || (lastSnapshot && lastSnapshot.focusState) || null;
+        if (!fs) return;
+        const { remSec, durSec, isRunning, isPausedMid } = computeFocusRemaining(fs);
+        const clockStr = formatFocusClock(remSec);
+        const pct = durSec > 0 ? Math.min(100, Math.max(0, Math.round(((durSec - remSec) / durSec) * 100))) : 0;
+
+        focusTimerDigitsEl.textContent = clockStr;
+        focusProgressFillEl.style.width = pct + '%';
+
+        const modeName =
+          fs.targetType === 'routine' && fs.mode === 'custom'
+            ? 'ROUTINE BLOCK'
+            : String(fs.mode || 'pomodoro').replace('_', ' ').toUpperCase();
+        focusTimerMetaEl.textContent =
+          modeName + ' · ' + (isRunning ? 'ACTIVE' : isPausedMid ? 'PAUSED' : 'READY');
+
+        btnFocusToggleEl.textContent = isRunning ? 'Pause' : isPausedMid ? 'Resume' : 'Start Focus';
+
+        const isRoutine = fs.targetType === 'routine';
+        if (isRoutine) {
+          const bMins = fs.blockMinutes || Math.max(1, Math.round(durSec / 60));
+          fmodeRoutineEl.textContent = 'Block (' + bMins + 'm)';
+          fmodeRoutineEl.classList.remove('hidden');
+        } else {
+          fmodeRoutineEl.classList.add('hidden');
+        }
+
+        fmodeRoutineEl.classList.toggle('active', Boolean(isRoutine && fs.mode === 'custom'));
+        fmodePomodoroEl.classList.toggle('active', fs.mode === 'pomodoro');
+        fmodeShortEl.classList.toggle('active', fs.mode === 'short_break');
+        fmodeLongEl.classList.toggle('active', fs.mode === 'long_break');
+
+        focusTargetBadgeEl.textContent = isRoutine
+          ? 'ROUTINE · ' + (fs.targetTimeRange || 'TODAY')
+          : fs.targetType === 'knowledge'
+          ? 'READING TARGET'
+          : 'TASK TARGET';
+        focusTargetBadgeEl.className = 'miniTag' + (isRoutine ? ' work' : '');
+        focusTargetTitleEl.textContent = fs.targetTitle || 'Focus Session';
+
+        // Tab badge & header chip sync when Focus is active
+        const focusActive = Boolean(isRunning || isPausedMid);
+        tabFocusDotEl.classList.toggle('hidden', !isRunning);
+        tabFocusBadgeEl.classList.toggle('hidden', !focusActive);
+        if (focusActive) {
+          tabFocusBadgeEl.textContent = clockStr;
+          statusChipEl.textContent = (isRunning ? 'FOCUS · ' : 'PAUSED · ') + clockStr;
+          statusChipEl.className = 'statusChip work';
+        }
+
+        // Also update All tab hero card (#focus-box) if Focus Timer is actively running or paused mid-session
+        if (focusActive && lastSnapshot && lastSnapshot.ready) {
+          handBadgeEl.classList.toggle('animated', isRunning);
+          iconHandEl.classList.remove('hidden');
+          iconCheckEl.classList.add('hidden');
+          cuePromptEl.textContent = (isRunning ? 'Focus timer running · ' : 'Focus timer paused · ') + clockStr;
+          cueTitleEl.textContent = fs.targetTitle || 'Focus Session';
+          cueMetaEl.textContent = isRoutine && fs.targetTimeRange ? 'Routine · ' + fs.targetTimeRange : modeName;
+          cueMetaEl.classList.remove('hidden');
+          actionRowEl.classList.remove('hidden');
+          btnPrimaryEl.innerHTML = '<span>' + (isRunning ? 'Pause Focus' : 'Resume Focus') + '</span>';
+          btnPrimaryEl.onclick = async () => {
+            playSubtaskTick();
+            await window.sarilingPopover?.focusControl(isRunning ? 'pause' : 'start');
+          };
+          btnSecondaryEl.classList.remove('hidden');
+          btnSecondaryEl.textContent = 'Focus Space';
+          btnSecondaryEl.onclick = () => switchSidebarTab('focus');
+        }
+      }
+
+      function renderFocusStepsAndPicker(data) {
+        const fs = liveFocusState || (data && data.focusState) || null;
+        focusTargetStepsEl.innerHTML = '';
+        const steps = fs && Array.isArray(fs.steps) ? fs.steps : [];
+        if (steps.length > 0) {
+          focusTargetStepsEl.classList.remove('hidden');
+          steps.forEach((st, idx) => {
+            const subBtn = document.createElement('button');
+            subBtn.type = 'button';
+            subBtn.className = 'subItemBtn' + (st.completed ? ' done' : '');
+
+            const subCheck = document.createElement('span');
+            subCheck.className = 'subCheck' + (st.completed ? ' done' : '');
+            subCheck.innerHTML =
+              '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+
+            const subLabel = document.createElement('span');
+            subLabel.className = 'subLabel';
+            subLabel.textContent = st.title;
+
+            subBtn.appendChild(subCheck);
+            subBtn.appendChild(subLabel);
+            subBtn.onclick = async () => {
+              subBtn.disabled = true;
+              const willComplete = !st.completed;
+              if (fs.targetType === 'routine' && fs.targetId) {
+                const stepIdx = typeof st.idx === 'number' ? st.idx : idx;
+                const res = await window.sarilingPopover?.toggleRoutineStep(fs.targetId, stepIdx);
+                if (res && res.blockCompleted) playSuccessChime();
+                else if (willComplete) playSubtaskTick();
+              } else if (fs.targetType === 'task' && fs.targetId && st.id) {
+                const res = await window.sarilingPopover?.toggleSubtask(fs.targetId, st.id);
+                if (res && res.allDone) playSuccessChime();
+                else if (willComplete) playSubtaskTick();
+              }
+            };
+            focusTargetStepsEl.appendChild(subBtn);
+          });
+        } else {
+          focusTargetStepsEl.classList.add('hidden');
+        }
+
+        // Quick Picker: Pending Routine Blocks first (directing time!), then top Tasks
+        focusPickerListEl.innerHTML = '';
+        const rList = (data && Array.isArray(data.routineItems) ? data.routineItems : []).filter((r) => !r.isDone);
+        const tList = (data && Array.isArray(data.taskItems) ? data.taskItems : []).slice(0, 5);
+        const combined = [...rList.slice(0, 5), ...tList];
+
+        if (combined.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'emptyMini';
+          empty.textContent = 'No pending routines or tasks.';
+          focusPickerListEl.appendChild(empty);
+          return;
+        }
+
+        combined.forEach((item) => {
+          const group = document.createElement('div');
+          group.className = 'queueGroup';
+          const row = document.createElement('div');
+          row.className = 'queueItem';
+
+          const main = document.createElement('div');
+          main.className = 'queueMain';
+          const titleRow = document.createElement('div');
+          titleRow.className = 'queueTitleRow';
+          const tag = document.createElement('span');
+          tag.className = 'miniTag' + (item.kind === 'routine' ? ' work' : '');
+          tag.textContent = item.kind === 'routine' ? (item.badge === 'NOW' ? 'NOW' : 'ROUTINE') : 'TASK';
+          titleRow.appendChild(tag);
+
+          const title = document.createElement('div');
+          title.className = 'queueTitle';
+          title.textContent = item.title;
+          titleRow.appendChild(title);
+          main.appendChild(titleRow);
+
+          const meta = document.createElement('div');
+          meta.className = 'queueMeta';
+          meta.textContent =
+            item.kind === 'routine'
+              ? (item.timeRange || 'Today') + ' · ' + (item.isRemainingWindow ? item.focusMinutes + 'm left' : item.focusMinutes + 'm block')
+              : (item.focusMinutes || 25) + 'm focus';
+          main.appendChild(meta);
+
+          const startBtn = document.createElement('button');
+          startBtn.type = 'button';
+          startBtn.className = 'focusRowBtn';
+          startBtn.innerHTML =
+            '<svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="5 3 19 12 5 21 5 3"/></svg>' +
+            '<span>' + (item.focusMinutes || 25) + 'm</span>';
+          startBtn.onclick = async () => {
+            startBtn.disabled = true;
+            playSubtaskTick();
+            await window.sarilingPopover?.focusStartTarget({
+              kind: item.kind,
+              id: item.id,
+              autoStart: true,
+            });
+          };
+
+          main.onclick = () => startBtn.click();
+          row.appendChild(main);
+          row.appendChild(startBtn);
+          group.appendChild(row);
+          focusPickerListEl.appendChild(group);
+        });
+      }
+
+      function syncFocusUiTicker() {
+        if (focusUiTimer) {
+          clearInterval(focusUiTimer);
+          focusUiTimer = null;
+        }
+        renderFocusSpaceUI();
+        const fs = liveFocusState || (lastSnapshot && lastSnapshot.focusState);
+        if (fs && fs.isRunning) {
+          focusUiTimer = setInterval(renderFocusSpaceUI, 1000);
+        }
+      }
+
       function renderSnapshot(data) {
         if (!data) return;
         lastSnapshot = data;
+        if (data.focusState) {
+          liveFocusState = data.focusState;
+        }
         soundEnabled = data.soundEnabled !== false;
         edgeBlinkEnabled = data.edgeBlinkEnabled !== false;
         updateSoundButtonUI();
@@ -1865,9 +2363,15 @@
           };
 
           btnSecondaryEl.classList.remove('hidden');
-          btnSecondaryEl.textContent = primary.kind === 'routine' ? 'Open Routine' : 'Focus Space';
-          btnSecondaryEl.onclick = () => {
-            window.sarilingPopover?.openWorkspace(primary.kind === 'routine' ? '/routine' : '/focus');
+          btnSecondaryEl.textContent = 'Start Focus';
+          btnSecondaryEl.onclick = async () => {
+            playSubtaskTick();
+            await window.sarilingPopover?.focusStartTarget({
+              kind: primary.kind,
+              id: primary.id,
+              autoStart: true,
+            });
+            switchSidebarTab('focus');
           };
         } else {
           handBadgeEl.classList.remove('animated');
@@ -1943,9 +2447,50 @@
           reminderItems.forEach((item) => remindersListEl.appendChild(renderQueueRow(item)));
         }
 
+        renderFocusStepsAndPicker(data);
+        syncFocusUiTicker();
         applyTabVisibility();
         footerStatEl.textContent = data.summary || 'Synced with workspace';
       }
+
+      btnFocusToggleEl.addEventListener('click', async () => {
+        const fs = liveFocusState || (lastSnapshot && lastSnapshot.focusState);
+        const { isRunning } = computeFocusRemaining(fs);
+        playSubtaskTick(true);
+        await window.sarilingPopover?.focusControl(isRunning ? 'pause' : 'start', {
+          targetType: fs && fs.targetType,
+          targetId: fs && fs.targetId,
+          targetTitle: fs && fs.targetTitle,
+          targetTimeRange: fs && fs.targetTimeRange,
+          minutes: fs ? Math.max(1, Math.round((fs.durationSeconds || 1500) / 60)) : 25,
+        });
+      });
+
+      btnFocusResetEl.addEventListener('click', async () => {
+        playSubtaskTick(true);
+        await window.sarilingPopover?.focusControl('reset');
+      });
+
+      btnFocusFinishEl.addEventListener('click', async () => {
+        playSuccessChime();
+        await window.sarilingPopover?.focusControl('finish', { markDone: true });
+      });
+
+      document.querySelectorAll('#focus-mode-tabs .focusModeBtn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const fmode = btn.getAttribute('data-fmode') || 'pomodoro';
+          const fs = liveFocusState || (lastSnapshot && lastSnapshot.focusState);
+          playSubtaskTick(true);
+          await window.sarilingPopover?.focusControl('set-mode', {
+            mode: fmode,
+            minutes: fs && fs.blockMinutes ? fs.blockMinutes : 25,
+          });
+        });
+      });
+
+      btnOpenFullFocusEl.addEventListener('click', () => {
+        window.sarilingPopover?.openWorkspace('/focus');
+      });
 
       quickAddFormEl.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -2046,6 +2591,11 @@
           if (!themeState) return;
           document.documentElement.setAttribute('data-theme', themeState.theme === 'dark' ? 'dark' : 'light');
           document.documentElement.setAttribute('data-color-theme', themeState.colorTheme || 'slate');
+        });
+        window.sarilingPopover.onFocus?.((focusData) => {
+          if (!focusData) return;
+          liveFocusState = focusData;
+          syncFocusUiTicker();
         });
         window.sarilingPopover.onOpened?.((data) => {
           if (!data || !data.ready) return;

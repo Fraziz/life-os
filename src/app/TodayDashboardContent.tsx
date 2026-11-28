@@ -53,7 +53,7 @@ export default function TodayDashboardContent() {
     toggleItemApplied,
     toggleItemReminder,
   } = useInbox();
-  const { selectFocusTask, startTimer } = useFocus();
+  const { selectFocusTask, selectFocusRoutine } = useFocus();
   const dailyRoutine = useDailyRoutineReminder();
   const { docs, addDoc } = useKnowledge();
 
@@ -67,7 +67,7 @@ export default function TodayDashboardContent() {
     try {
       const saved = localStorage.getItem('life_os_featured_book_id');
       if (saved) setFeaturedBookId(saved);
-    } catch {}
+    } catch { }
 
     const onBookChanged = (e: Event) => {
       const custom = e as CustomEvent<string>;
@@ -89,7 +89,7 @@ export default function TodayDashboardContent() {
     setFeaturedBookId(id);
     try {
       localStorage.setItem('life_os_featured_book_id', id);
-    } catch {}
+    } catch { }
     setBookPickerOpen(false);
   };
 
@@ -224,7 +224,7 @@ export default function TodayDashboardContent() {
       if (saved === 'low' || saved === 'normal' || saved === 'high') {
         setEnergyLevel(saved);
       }
-    } catch {}
+    } catch { }
 
     const onEnergyChange = (e: Event) => {
       const custom = e as CustomEvent<'low' | 'normal' | 'high'>;
@@ -242,7 +242,7 @@ export default function TodayDashboardContent() {
     try {
       localStorage.setItem('life_os_energy_level', lvl);
       window.dispatchEvent(new CustomEvent('life_os_energy_changed', { detail: lvl }));
-    } catch {}
+    } catch { }
   };
 
   // ── Energy-Aware Active Tasks Ordering ────────────────────────
@@ -470,8 +470,7 @@ export default function TodayDashboardContent() {
   };
 
   const handleStartFocusOnTask = (task: (typeof tasks)[number]) => {
-    selectFocusTask(task);
-    startTimer();
+    selectFocusTask(task, undefined, { autoStart: true });
     router.push('/focus');
   };
 
@@ -520,9 +519,8 @@ export default function TodayDashboardContent() {
           <div className={styles.headerEnergyPills} role="group" aria-label="Energy level">
             <button
               type="button"
-              className={`${styles.headerEnergyBtn} ${
-                energyLevel === 'low' ? styles.headerEnergyBtnActive : ''
-              }`}
+              className={`${styles.headerEnergyBtn} ${energyLevel === 'low' ? styles.headerEnergyBtnActive : ''
+                }`}
               onClick={() => selectEnergy('low')}
               title="Low Energy: Hides extra lists and shows 1 gentle step"
             >
@@ -530,9 +528,8 @@ export default function TodayDashboardContent() {
             </button>
             <button
               type="button"
-              className={`${styles.headerEnergyBtn} ${
-                energyLevel === 'normal' ? styles.headerEnergyBtnActive : ''
-              }`}
+              className={`${styles.headerEnergyBtn} ${energyLevel === 'normal' ? styles.headerEnergyBtnActive : ''
+                }`}
               onClick={() => selectEnergy('normal')}
               title="Steady Focus: Shows #1 focus + up to 2 next priorities"
             >
@@ -540,9 +537,8 @@ export default function TodayDashboardContent() {
             </button>
             <button
               type="button"
-              className={`${styles.headerEnergyBtn} ${
-                energyLevel === 'high' ? styles.headerEnergyBtnActive : ''
-              }`}
+              className={`${styles.headerEnergyBtn} ${energyLevel === 'high' ? styles.headerEnergyBtnActive : ''
+                }`}
               onClick={() => selectEnergy('high')}
               title="High Energy: Tackle your hardest priority first"
             >
@@ -648,9 +644,8 @@ export default function TodayDashboardContent() {
                 <p className={styles.welcomeBackText}>
                   Glad you&apos;re here. Stepping away is normal—there is nothing to feel behind on.
                   {overdueCount > 0
-                    ? ` You have ${overdueCount} unfinished task${
-                        overdueCount === 1 ? '' : 's'
-                      } from earlier days whenever you want to reschedule them.`
+                    ? ` You have ${overdueCount} unfinished task${overdueCount === 1 ? '' : 's'
+                    } from earlier days whenever you want to reschedule them.`
                     : ' Take a breath and choose just one calm priority for today.'}
                 </p>
               </div>
@@ -757,9 +752,8 @@ export default function TodayDashboardContent() {
                         className={styles.spotlightSubtaskItem}
                       >
                         <span
-                          className={`${styles.minimalSquare} ${
-                            sub.completed ? styles.minimalSquareChecked : ''
-                          }`}
+                          className={`${styles.minimalSquare} ${sub.completed ? styles.minimalSquareChecked : ''
+                            }`}
                         />
                         <span
                           style={{
@@ -840,9 +834,8 @@ export default function TodayDashboardContent() {
               type="button"
               role="tab"
               aria-selected={captureMode === 'task'}
-              className={`${styles.captureModeBtn} ${
-                captureMode === 'task' ? styles.captureModeBtnActive : ''
-              }`}
+              className={`${styles.captureModeBtn} ${captureMode === 'task' ? styles.captureModeBtnActive : ''
+                }`}
               onClick={() => setCaptureMode('task')}
             >
               Task
@@ -851,9 +844,8 @@ export default function TodayDashboardContent() {
               type="button"
               role="tab"
               aria-selected={captureMode === 'idea'}
-              className={`${styles.captureModeBtn} ${
-                captureMode === 'idea' ? styles.captureModeBtnActive : ''
-              }`}
+              className={`${styles.captureModeBtn} ${captureMode === 'idea' ? styles.captureModeBtnActive : ''
+                }`}
               onClick={() => setCaptureMode('idea')}
             >
               Thought
@@ -1099,17 +1091,36 @@ export default function TodayDashboardContent() {
         {/* ── 7. Calm Daily Anchors (Icon-Free Typography) ── */}
         {energyLevel !== 'low' && (
           <div className={styles.calmContextGrid}>
-            <Link href="/routine" className={styles.calmContextCard}>
+            <div className={styles.calmContextCard}>
               <div className={styles.calmCardTop}>
                 <span className={styles.calmCardLabel}>Daily Routine</span>
-                <span className={styles.calmCardBadge}>
-                  {dailyRoutine.completedCount}/{dailyRoutine.totalCount}
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <span className={styles.calmCardBadge}>
+                    {dailyRoutine.completedCount}/{dailyRoutine.totalCount}
+                  </span>
+                  {(dailyRoutine.activeBlock || dailyRoutine.nextBlock) && (
+                    <button
+                      type="button"
+                      className={styles.changeBookBtn}
+                      onClick={() => {
+                        const targetBlock = dailyRoutine.activeBlock || dailyRoutine.nextBlock;
+                        if (targetBlock) {
+                          selectFocusRoutine(targetBlock, { autoStart: true });
+                          router.push('/focus');
+                        }
+                      }}
+                    >
+                      Focus
+                    </button>
+                  )}
+                </div>
+              </div>
+              <Link href="/routine" className={styles.calmCardLinkBody}>
+                <span className={styles.calmCardTitle}>
+                  {dailyRoutine.subtitle || 'Open daily time blocks'}
                 </span>
-              </div>
-              <div className={styles.calmCardTitle}>
-                {dailyRoutine.subtitle || 'Open daily time blocks'}
-              </div>
-            </Link>
+              </Link>
+            </div>
 
             <div className={styles.calmContextCard}>
               <div className={styles.calmCardTop}>
@@ -1256,9 +1267,8 @@ export default function TodayDashboardContent() {
                     <button
                       key={doc.id}
                       type="button"
-                      className={`${styles.bookListItem} ${
-                        isSelected ? styles.bookListItemActive : ''
-                      }`}
+                      className={`${styles.bookListItem} ${isSelected ? styles.bookListItemActive : ''
+                        }`}
                       onClick={() => handleSelectFeaturedBook(doc.id)}
                     >
                       <div style={{ minWidth: 0, textAlign: 'left' }}>

@@ -17,6 +17,13 @@ contextBridge.exposeInMainWorld('sarilingPopover', {
     ipcRenderer.on('popover:theme', listener);
     return () => ipcRenderer.removeListener('popover:theme', listener);
   },
+  onFocus: (cb) => {
+    const listener = (_e, data) => cb(data);
+    ipcRenderer.on('popover:focus', listener);
+    return () => ipcRenderer.removeListener('popover:focus', listener);
+  },
+  focusStartTarget: (payload) => ipcRenderer.invoke('popover:focus-start-target', payload),
+  focusControl: (action, payload) => ipcRenderer.invoke('popover:focus-control', action, payload),
   setSoundEnabled: (enabled) => ipcRenderer.invoke('popover:set-sound', enabled),
   setBlinkEnabled: (enabled) => ipcRenderer.invoke('popover:set-blink-enabled', enabled),
   stopBlink: () => ipcRenderer.invoke('popover:stop-blink'),

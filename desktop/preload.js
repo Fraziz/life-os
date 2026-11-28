@@ -15,4 +15,5 @@ contextBridge.exposeInMainWorld('sarilingDesktop', {
   testAlertRing: () => ipcRenderer.invoke('desktop:test-ring'),
   notifyWorkspaceReady: () => ipcRenderer.send('desktop:workspace-ready'),
   syncTheme: (payload) => ipcRenderer.send('desktop:sync-theme', payload),
+  syncFocus: (focusState) => ipcRenderer.send('desktop:sync-focus', focusState),
 });

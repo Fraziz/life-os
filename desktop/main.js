@@ -47,6 +47,7 @@ let currentThemeState = {
   theme: 'light',
   colorTheme: 'slate',
 };
+let currentFocusState = null;
 let currentBubbleWorkState = {
   hasWork: false,
   isBlinking: false,
@@ -71,6 +72,24 @@ function loadInitialThemeState() {
     theme: savedTheme === 'dark' ? 'dark' : 'light',
     colorTheme: normalizeColorTheme(savedColor),
   };
+  if (cachedSnap && cachedSnap.focusState && typeof cachedSnap.focusState === 'object') {
+    currentFocusState = cachedSnap.focusState;
+  }
+}
+
+function updateDesktopFocusState(rawFocus) {
+  if (!rawFocus || typeof rawFocus !== 'object') return;
+  currentFocusState = rawFocus;
+  if (lastSnapshotCache && typeof lastSnapshotCache === 'object') {
+    lastSnapshotCache = {
+      ...lastSnapshotCache,
+      focusState: rawFocus,
+    };
+  }
+  sendBubbleState();
+  if (popoverWindow && !popoverWindow.isDestroyed()) {
+    popoverWindow.webContents.send('popover:focus', currentFocusState);
+  }
 }
 
 function updateDesktopThemeState(rawTheme, rawColorTheme) {
@@ -366,8 +385,8 @@ function getDefaultBubbleConfig() {
 }
 
 function getBubbleDimensions(mode) {
-  if (mode === 'line') return { width: 32, height: 84 };
-  if (mode === 'pill') return { width: 162, height: 50 };
+  if (mode === 'line') return { width: 38, height: 86 };
+  if (mode === 'pill') return { width: 178, height: 50 };
   return { width: 64, height: 64 };
 }
 
@@ -399,6 +418,7 @@ function sendBubbleState() {
     pillText: currentBubbleWorkState.pillText,
     theme: currentThemeState.theme,
     colorTheme: currentThemeState.colorTheme,
+    focusState: currentFocusState,
   });
 }
 
@@ -771,6 +791,39 @@ async function readWorkspaceSnapshot() {
             alertCandidate = null;
           }
 
+          const defPomo = (settings && settings.focusPreferences && Number(settings.focusPreferences.pomodoroDuration)) || 25;
+          const parseRange = (tr) => {
+            if (!tr) return {};
+            const m = String(tr).match(/(\d{1,2}):(\d{2})\s*(AM|PM)?\s*[–-]\s*(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+            if (!m) return {};
+            const toM = (hs, ms, mer) => {
+              let h = parseInt(hs, 10);
+              const mn = parseInt(ms, 10) || 0;
+              if (mer) {
+                const up = mer.toUpperCase();
+                if (up === 'PM' && h < 12) h += 12;
+                if (up === 'AM' && h === 12) h = 0;
+              }
+              return h * 60 + mn;
+            };
+            const eMer = m[6];
+            const sMer = m[3] || eMer;
+            return { startMinute: toM(m[1], m[2], sMer), endMinute: toM(m[4], m[5], eMer) };
+          };
+          const calcRoutineMins = (blk) => {
+            if (!blk) return { durationMinutes: defPomo, isRemainingWindow: false };
+            const rng = typeof blk.startMinute === 'number' && typeof blk.endMinute === 'number'
+              ? { startMinute: blk.startMinute, endMinute: blk.endMinute }
+              : parseRange(blk.timeRange);
+            if (typeof rng.startMinute === 'number' && typeof rng.endMinute === 'number' && rng.endMinute > rng.startMinute) {
+              if (nowMin >= rng.startMinute && nowMin < rng.endMinute) {
+                return { durationMinutes: Math.max(1, rng.endMinute - nowMin), isRemainingWindow: true };
+              }
+              return { durationMinutes: Math.max(5, rng.endMinute - rng.startMinute), isRemainingWindow: false };
+            }
+            return { durationMinutes: defPomo, isRemainingWindow: false };
+          };
+
           const taskItems = sortedTasks.slice(0, 12).map((t) => {
             const subs = Array.isArray(t.subtasks)
               ? t.subtasks
@@ -782,10 +835,12 @@ async function readWorkspaceSnapshot() {
                   }))
               : [];
             const subsDone = subs.filter((s) => s.completed).length;
+            const focusMinutes = t.estimatedDuration && t.estimatedDuration > 0 ? Number(t.estimatedDuration) : defPomo;
             return {
               kind: 'task',
               id: t.id,
               title: t.title,
+              focusMinutes,
               subtasks: subs,
               meta: [
                 t.estimatedDuration ? t.estimatedDuration + 'm' : null,
@@ -798,6 +853,7 @@ async function readWorkspaceSnapshot() {
           const routineItems = blocks.map((b) => {
             const isDone = completedBlockIds.includes(b.id);
             const isNow = !isDone && typeof b.startMinute === 'number' && typeof b.endMinute === 'number' && nowMin >= b.startMinute && nowMin < b.endMinute;
+            const rDur = calcRoutineMins(b);
             const rawSteps = Array.isArray(b.steps) ? b.steps : [];
             const steps = rawSteps
               .map((label, idx) => ({
@@ -814,6 +870,9 @@ async function readWorkspaceSnapshot() {
               badge: isNow ? 'NOW' : null,
               tone: isNow ? 'work' : 'neutral',
               title: b.title,
+              timeRange: b.timeRange || 'Today',
+              focusMinutes: rDur.durationMinutes,
+              isRemainingWindow: rDur.isRemainingWindow,
               steps,
               meta: (b.timeRange || 'Today') + (steps.length > 0 ? ' · ' + stepDoneCount + '/' + steps.length + ' steps' : ''),
               href: '/routine',
@@ -999,10 +1058,116 @@ async function readWorkspaceSnapshot() {
             reminderItems.some((rem) => rem && rem.tone === 'urgent')
           );
 
+          let focusState = null;
+          try {
+            const rawFocus = localStorage.getItem('life_os_active_focus_v1');
+            if (rawFocus) {
+              const parsedFocus = JSON.parse(rawFocus);
+              if (parsedFocus && typeof parsedFocus === 'object') {
+                const nowEpoch = Date.now();
+                let isRun = Boolean(parsedFocus.isRunning);
+                let pausedRem = typeof parsedFocus.pausedSecondsRemaining === 'number'
+                  ? parsedFocus.pausedSecondsRemaining
+                  : parsedFocus.durationSeconds || defPomo * 60;
+                if (isRun && parsedFocus.mode !== 'flow' && typeof parsedFocus.endTimeMs === 'number' && parsedFocus.endTimeMs <= nowEpoch) {
+                  isRun = false;
+                  pausedRem = 0;
+                }
+                let focusSteps = [];
+                let blockMinutes = null;
+                let targetDone = false;
+                if (parsedFocus.targetType === 'routine' && parsedFocus.targetId) {
+                  const rMatch = routineItems.find((r) => r.id === parsedFocus.targetId);
+                  if (rMatch) {
+                    focusSteps = rMatch.steps || [];
+                    blockMinutes = rMatch.focusMinutes || defPomo;
+                    targetDone = Boolean(rMatch.isDone);
+                  }
+                } else if (parsedFocus.targetType === 'task' && parsedFocus.targetId) {
+                  const tMatch = tasks.find((t) => t && t.id === parsedFocus.targetId);
+                  if (tMatch) {
+                    targetDone = tMatch.status === 'done';
+                    focusSteps = Array.isArray(tMatch.subtasks)
+                      ? tMatch.subtasks
+                          .filter((s) => s && s.id && s.title)
+                          .map((s) => ({ id: String(s.id), title: String(s.title), completed: Boolean(s.completed) }))
+                      : [];
+                  }
+                }
+                focusState = {
+                  ...parsedFocus,
+                  isRunning: isRun,
+                  pausedSecondsRemaining: isRun ? parsedFocus.pausedSecondsRemaining : pausedRem,
+                  steps: focusSteps,
+                  blockMinutes,
+                  targetDone,
+                };
+              }
+            }
+          } catch {}
+
+          if (!focusState) {
+            if (activeBlock) {
+              const rMatch = routineItems.find((r) => r.id === activeBlock.id);
+              const mins = rMatch ? rMatch.focusMinutes : defPomo;
+              focusState = {
+                targetType: 'routine',
+                targetId: activeBlock.id,
+                targetTitle: activeBlock.title,
+                targetTimeRange: activeBlock.timeRange || 'Today',
+                mode: 'custom',
+                durationSeconds: mins * 60,
+                isRunning: false,
+                endTimeMs: null,
+                pausedSecondsRemaining: mins * 60,
+                accumulatedElapsedSeconds: 0,
+                runStartedAtMs: null,
+                steps: rMatch ? rMatch.steps : [],
+                blockMinutes: mins,
+                targetDone: false,
+              };
+            } else if (taskItems[0]) {
+              const topT = taskItems[0];
+              const mins = topT.focusMinutes || defPomo;
+              focusState = {
+                targetType: 'task',
+                targetId: topT.id,
+                targetTitle: topT.title,
+                mode: mins !== defPomo ? 'custom' : 'pomodoro',
+                durationSeconds: mins * 60,
+                isRunning: false,
+                endTimeMs: null,
+                pausedSecondsRemaining: mins * 60,
+                accumulatedElapsedSeconds: 0,
+                runStartedAtMs: null,
+                steps: topT.subtasks || [],
+                blockMinutes: null,
+                targetDone: false,
+              };
+            } else {
+              focusState = {
+                targetType: 'task',
+                targetId: null,
+                targetTitle: 'Focus Session',
+                mode: 'pomodoro',
+                durationSeconds: defPomo * 60,
+                isRunning: false,
+                endTimeMs: null,
+                pausedSecondsRemaining: defPomo * 60,
+                accumulatedElapsedSeconds: 0,
+                runStartedAtMs: null,
+                steps: [],
+                blockMinutes: null,
+                targetDone: false,
+              };
+            }
+          }
+
           return {
             ready: true,
             theme,
             colorTheme,
+            focusState,
             primary,
             upNext,
             taskItems,
@@ -1026,11 +1191,15 @@ async function readWorkspaceSnapshot() {
     if (enriched && (enriched.theme || enriched.colorTheme)) {
       updateDesktopThemeState(enriched.theme, enriched.colorTheme);
     }
+    if (enriched && enriched.focusState) {
+      updateDesktopFocusState(enriched.focusState);
+    }
     if (enriched && enriched.ready) {
       writeJson(LAST_SNAPSHOT_PATH(), {
         ready: true,
         theme: enriched.theme,
         colorTheme: enriched.colorTheme,
+        focusState: enriched.focusState,
         primary: enriched.primary,
         upNext: enriched.upNext,
         taskItems: enriched.taskItems,
@@ -1715,6 +1884,15 @@ if (!gotSingleLock) {
       }
     });
 
+    ipcMain.on('desktop:sync-focus', (_event, payload) => {
+      if (payload && typeof payload === 'object') {
+        updateDesktopFocusState(payload);
+        if (popoverWindow && !popoverWindow.isDestroyed() && popoverWindow.isVisible()) {
+          void refreshPopover();
+        }
+      }
+    });
+
     ipcMain.handle('desktop:get-url', () => getConfiguredUrl() || '');
     ipcMain.handle('desktop:save-url', (_event, rawUrl) => {
       const cleaned = String(rawUrl || '').trim();
@@ -1851,6 +2029,7 @@ if (!gotSingleLock) {
         pillText: currentBubbleWorkState.pillText,
         theme: currentThemeState.theme,
         colorTheme: currentThemeState.colorTheme,
+        focusState: currentFocusState,
       };
     });
 
@@ -1870,6 +2049,305 @@ if (!gotSingleLock) {
     });
 
     ipcMain.handle('popover:get-snapshot', async () => {
+      return await readWorkspaceSnapshot();
+    });
+
+    ipcMain.handle('popover:focus-start-target', async (_event, payload) => {
+      if (mainWindow && !mainWindow.isDestroyed() && isMainWindowTrustedOrigin() && payload && payload.id) {
+        const safePayload = JSON.stringify({
+          kind: payload.kind === 'routine' ? 'routine' : 'task',
+          id: String(payload.id),
+          autoStart: payload.autoStart !== false,
+        });
+        await mainWindow.webContents.executeJavaScript(`
+          (() => {
+            try {
+              const p = ${safePayload};
+              const rawSettings = localStorage.getItem('life_os_user_settings_v1');
+              const settings = rawSettings ? JSON.parse(rawSettings) : null;
+              const defPomo = (settings && settings.focusPreferences && Number(settings.focusPreferences.pomodoroDuration)) || 25;
+              const now = Date.now();
+              const d = new Date(now);
+              const nowMin = d.getHours() * 60 + d.getMinutes();
+
+              if (p.kind === 'routine') {
+                const rawBlocks = localStorage.getItem('life_os_daily_routine_blocks_v1');
+                const blocks = rawBlocks ? JSON.parse(rawBlocks) : [];
+                const blk = Array.isArray(blocks) ? blocks.find((b) => b && b.id === p.id) : null;
+                if (!blk) return false;
+                let sMin = blk.startMinute;
+                let eMin = blk.endMinute;
+                if (typeof sMin !== 'number' || typeof eMin !== 'number') {
+                  const m = String(blk.timeRange || '').match(/(\\d{1,2}):(\\d{2})\\s*(AM|PM)?\\s*[–-]\\s*(\\d{1,2}):(\\d{2})\\s*(AM|PM)?/i);
+                  if (m) {
+                    const toM = (hs, ms, mer) => {
+                      let h = parseInt(hs, 10);
+                      const mn = parseInt(ms, 10) || 0;
+                      if (mer) {
+                        const up = mer.toUpperCase();
+                        if (up === 'PM' && h < 12) h += 12;
+                        if (up === 'AM' && h === 12) h = 0;
+                      }
+                      return h * 60 + mn;
+                    };
+                    sMin = toM(m[1], m[2], m[3] || m[6]);
+                    eMin = toM(m[4], m[5], m[6]);
+                  }
+                }
+                let mins = defPomo;
+                if (typeof sMin === 'number' && typeof eMin === 'number' && eMin > sMin) {
+                  mins = nowMin >= sMin && nowMin < eMin ? Math.max(1, eMin - nowMin) : Math.max(5, eMin - sMin);
+                }
+                const durSec = mins * 60;
+                const nextState = {
+                  targetType: 'routine',
+                  targetId: blk.id,
+                  targetTitle: blk.title,
+                  targetTimeRange: blk.timeRange || 'Today',
+                  mode: 'custom',
+                  durationSeconds: durSec,
+                  isRunning: Boolean(p.autoStart),
+                  endTimeMs: p.autoStart ? now + durSec * 1000 : null,
+                  pausedSecondsRemaining: durSec,
+                  accumulatedElapsedSeconds: 0,
+                  runStartedAtMs: p.autoStart ? now : null,
+                  sessionStartedAt: p.autoStart ? d.toISOString() : null,
+                  updatedAtMs: now,
+                };
+                localStorage.setItem('life_os_active_focus_v1', JSON.stringify(nextState));
+                window.dispatchEvent(new CustomEvent('life_os_focus_updated'));
+                return true;
+              } else {
+                const rawTasks = localStorage.getItem('life_os_tasks_v1');
+                const tasks = rawTasks ? JSON.parse(rawTasks) : [];
+                const t = Array.isArray(tasks) ? tasks.find((item) => item && item.id === p.id) : null;
+                if (!t) return false;
+                const hasEst = Boolean(t.estimatedDuration && t.estimatedDuration > 0);
+                const mins = hasEst ? Number(t.estimatedDuration) : defPomo;
+                const durSec = mins * 60;
+                const nextState = {
+                  targetType: 'task',
+                  targetId: t.id,
+                  targetTitle: t.title,
+                  mode: hasEst ? 'custom' : 'pomodoro',
+                  durationSeconds: durSec,
+                  isRunning: Boolean(p.autoStart),
+                  endTimeMs: p.autoStart ? now + durSec * 1000 : null,
+                  pausedSecondsRemaining: durSec,
+                  accumulatedElapsedSeconds: 0,
+                  runStartedAtMs: p.autoStart ? now : null,
+                  sessionStartedAt: p.autoStart ? d.toISOString() : null,
+                  updatedAtMs: now,
+                };
+                localStorage.setItem('life_os_active_focus_v1', JSON.stringify(nextState));
+                window.dispatchEvent(new CustomEvent('life_os_focus_updated'));
+                return true;
+              }
+            } catch {
+              return false;
+            }
+          })()
+        `);
+      }
+      await refreshPopover();
+      return await readWorkspaceSnapshot();
+    });
+
+    ipcMain.handle('popover:focus-control', async (_event, action, payload) => {
+      if (mainWindow && !mainWindow.isDestroyed() && isMainWindowTrustedOrigin() && action) {
+        const safeAction = JSON.stringify(String(action));
+        const safePayload = JSON.stringify(payload || {});
+        await mainWindow.webContents.executeJavaScript(`
+          (() => {
+            try {
+              const act = ${safeAction};
+              const opts = ${safePayload};
+              const now = Date.now();
+              const d = new Date(now);
+              const todayStr = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+              const nowMin = d.getHours() * 60 + d.getMinutes();
+
+              const rawSettings = localStorage.getItem('life_os_user_settings_v1');
+              const settings = rawSettings ? JSON.parse(rawSettings) : null;
+              const prefs = (settings && settings.focusPreferences) || {};
+              const defPomo = Number(prefs.pomodoroDuration) || 25;
+              const defShort = Number(prefs.shortBreakDuration) || 5;
+              const defLong = Number(prefs.longBreakDuration) || 15;
+
+              const rawFocus = localStorage.getItem('life_os_active_focus_v1');
+              let cur = rawFocus ? JSON.parse(rawFocus) : null;
+              if (!cur || typeof cur !== 'object') {
+                cur = {
+                  targetType: opts.targetType || 'task',
+                  targetId: opts.targetId || null,
+                  targetTitle: opts.targetTitle || 'Focus Session',
+                  targetTimeRange: opts.targetTimeRange || undefined,
+                  mode: 'pomodoro',
+                  durationSeconds: (Number(opts.minutes) || defPomo) * 60,
+                  isRunning: false,
+                  endTimeMs: null,
+                  pausedSecondsRemaining: (Number(opts.minutes) || defPomo) * 60,
+                  accumulatedElapsedSeconds: 0,
+                  runStartedAtMs: null,
+                  sessionStartedAt: null,
+                  updatedAtMs: now,
+                };
+              }
+
+              if (act === 'start') {
+                const startSec = cur.pausedSecondsRemaining > 0 ? cur.pausedSecondsRemaining : (cur.durationSeconds || defPomo * 60);
+                const next = {
+                  ...cur,
+                  isRunning: true,
+                  pausedSecondsRemaining: startSec,
+                  endTimeMs: cur.mode === 'flow' ? null : now + startSec * 1000,
+                  runStartedAtMs: now,
+                  sessionStartedAt: cur.sessionStartedAt || d.toISOString(),
+                  updatedAtMs: now,
+                };
+                localStorage.setItem('life_os_active_focus_v1', JSON.stringify(next));
+              } else if (act === 'pause') {
+                const delta = cur.isRunning && cur.runStartedAtMs ? Math.max(0, Math.floor((now - cur.runStartedAtMs) / 1000)) : 0;
+                const rem = cur.isRunning && typeof cur.endTimeMs === 'number'
+                  ? Math.max(0, Math.ceil((cur.endTimeMs - now) / 1000))
+                  : cur.pausedSecondsRemaining;
+                const next = {
+                  ...cur,
+                  isRunning: false,
+                  endTimeMs: null,
+                  pausedSecondsRemaining: rem,
+                  accumulatedElapsedSeconds: (cur.accumulatedElapsedSeconds || 0) + delta,
+                  runStartedAtMs: null,
+                  updatedAtMs: now,
+                };
+                localStorage.setItem('life_os_active_focus_v1', JSON.stringify(next));
+              } else if (act === 'reset') {
+                const dur = cur.durationSeconds || defPomo * 60;
+                const next = {
+                  ...cur,
+                  isRunning: false,
+                  endTimeMs: null,
+                  pausedSecondsRemaining: dur,
+                  accumulatedElapsedSeconds: 0,
+                  runStartedAtMs: null,
+                  sessionStartedAt: null,
+                  updatedAtMs: now,
+                };
+                localStorage.setItem('life_os_active_focus_v1', JSON.stringify(next));
+              } else if (act === 'set-mode') {
+                let nextMode = opts.mode || 'pomodoro';
+                let mins = defPomo;
+                if (nextMode === 'short_break') mins = defShort;
+                else if (nextMode === 'long_break') mins = defLong;
+                else if (nextMode === 'routine_block' && cur.targetType === 'routine' && cur.targetId) {
+                  nextMode = 'custom';
+                  const rawBlocks = localStorage.getItem('life_os_daily_routine_blocks_v1');
+                  const blocks = rawBlocks ? JSON.parse(rawBlocks) : [];
+                  const blk = Array.isArray(blocks) ? blocks.find((b) => b && b.id === cur.targetId) : null;
+                  if (blk && typeof blk.startMinute === 'number' && typeof blk.endMinute === 'number' && blk.endMinute > blk.startMinute) {
+                    mins = nowMin >= blk.startMinute && nowMin < blk.endMinute
+                      ? Math.max(1, blk.endMinute - nowMin)
+                      : Math.max(5, blk.endMinute - blk.startMinute);
+                  } else if (Number(opts.minutes) > 0) {
+                    mins = Number(opts.minutes);
+                  }
+                } else if (nextMode === 'custom') {
+                  mins = Number(opts.minutes) || 30;
+                }
+                const durSec = mins * 60;
+                const next = {
+                  ...cur,
+                  mode: nextMode,
+                  durationSeconds: durSec,
+                  isRunning: false,
+                  endTimeMs: null,
+                  pausedSecondsRemaining: durSec,
+                  accumulatedElapsedSeconds: 0,
+                  runStartedAtMs: null,
+                  sessionStartedAt: null,
+                  updatedAtMs: now,
+                };
+                localStorage.setItem('life_os_active_focus_v1', JSON.stringify(next));
+              } else if (act === 'finish') {
+                const delta = cur.isRunning && cur.runStartedAtMs ? Math.max(0, Math.floor((now - cur.runStartedAtMs) / 1000)) : 0;
+                const elapsedSec = (cur.accumulatedElapsedSeconds || 0) + delta;
+                const elapsedMin = Math.max(1, Math.round(elapsedSec / 60));
+
+                const rawHist = localStorage.getItem('life_os_focus_history_v1');
+                const hist = Array.isArray(rawHist ? JSON.parse(rawHist) : null) ? JSON.parse(rawHist) : [];
+                const session = {
+                  id: 'foc-' + now,
+                  taskId: cur.targetId || undefined,
+                  taskTitle: cur.targetType === 'routine' ? 'Routine: ' + (cur.targetTitle || 'Block') : (cur.targetTitle || 'Focus Session'),
+                  durationMinutes: elapsedMin,
+                  mode: cur.mode || 'pomodoro',
+                  startedAt: cur.sessionStartedAt || d.toISOString(),
+                  completedAt: d.toISOString(),
+                };
+                localStorage.setItem('life_os_focus_history_v1', JSON.stringify([session, ...hist]));
+
+                if (opts.markDone !== false && cur.targetId) {
+                  if (cur.targetType === 'routine') {
+                    const rawBlocks = localStorage.getItem('life_os_daily_routine_blocks_v1');
+                    const blocks = rawBlocks ? JSON.parse(rawBlocks) : [];
+                    const blk = Array.isArray(blocks) ? blocks.find((b) => b && b.id === cur.targetId) : null;
+                    const rawProg = localStorage.getItem('life_os_daily_routine_progress_v1');
+                    const parsed = rawProg ? JSON.parse(rawProg) : null;
+                    const prog = parsed && parsed.date === todayStr
+                      ? parsed
+                      : { date: todayStr, completedStepKeys: [], completedBlockIds: [] };
+                    const blockIds = Array.from(new Set([...(prog.completedBlockIds || []), cur.targetId]));
+                    const stepKeys = [...(prog.completedStepKeys || [])];
+                    if (blk && Array.isArray(blk.steps)) {
+                      blk.steps.forEach((_, idx) => {
+                        const k = cur.targetId + ':' + idx;
+                        if (!stepKeys.includes(k)) stepKeys.push(k);
+                      });
+                    }
+                    localStorage.setItem('life_os_daily_routine_progress_v1', JSON.stringify({
+                      date: todayStr,
+                      completedBlockIds: blockIds,
+                      completedStepKeys: stepKeys,
+                    }));
+                    window.dispatchEvent(new Event('life_os_daily_routine_reminder_updated'));
+                  } else if (cur.targetType === 'task') {
+                    const rawTasks = localStorage.getItem('life_os_tasks_v1');
+                    const tasks = rawTasks ? JSON.parse(rawTasks) : [];
+                    if (Array.isArray(tasks)) {
+                      const iso = d.toISOString();
+                      const updatedTasks = tasks.map((t) =>
+                        t && t.id === cur.targetId
+                          ? { ...t, actualDuration: (t.actualDuration || 0) + elapsedMin, status: 'done', completedAt: iso, updatedAt: iso }
+                          : t
+                      );
+                      localStorage.setItem('life_os_tasks_v1', JSON.stringify(updatedTasks));
+                    }
+                  }
+                }
+
+                const dur = cur.durationSeconds || defPomo * 60;
+                localStorage.setItem('life_os_active_focus_v1', JSON.stringify({
+                  ...cur,
+                  isRunning: false,
+                  endTimeMs: null,
+                  pausedSecondsRemaining: dur,
+                  accumulatedElapsedSeconds: 0,
+                  runStartedAtMs: null,
+                  sessionStartedAt: null,
+                  updatedAtMs: now,
+                }));
+                window.dispatchEvent(new CustomEvent('life_os_cloud_synced'));
+              }
+
+              window.dispatchEvent(new CustomEvent('life_os_focus_updated'));
+              return true;
+            } catch {
+              return false;
+            }
+          })()
+        `);
+      }
+      await refreshPopover();
       return await readWorkspaceSnapshot();
     });
 

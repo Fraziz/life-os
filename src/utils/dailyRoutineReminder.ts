@@ -142,6 +142,147 @@ export function getTodayDateKey(): string {
   return `${y}-${m}-${day}`;
 }
 
+export function parseMinutesRange(timeRange: string): { startMinute?: number; endMinute?: number } {
+  if (!timeRange) return {};
+  const match = timeRange.match(/(\d{1,2}):(\d{2})\s*(AM|PM)?\s*[–-]\s*(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+  if (!match) return {};
+  const toMin = (hStr: string, mStr: string, mer?: string) => {
+    let h = parseInt(hStr, 10);
+    const m = parseInt(mStr, 10) || 0;
+    if (mer) {
+      const upper = mer.toUpperCase();
+      if (upper === 'PM' && h < 12) h += 12;
+      if (upper === 'AM' && h === 12) h = 0;
+    }
+    return h * 60 + m;
+  };
+  const endMer = match[6];
+  const startMer = match[3] || endMer;
+  return {
+    startMinute: toMin(match[1], match[2], startMer),
+    endMinute: toMin(match[4], match[5], endMer),
+  };
+}
+
+/**
+ * Computes the exact Focus timer duration for a RoutineBlock:
+ * - If currently inside the block's scheduled window, returns remaining minutes until endMinute.
+ * - Otherwise returns the block's scheduled duration (endMinute - startMinute), or fallbackMinutes.
+ */
+export function computeRoutineFocusMinutes(
+  block: RoutineBlock | null | undefined,
+  fallbackMinutes = 25
+): { durationMinutes: number; isRemainingWindow: boolean } {
+  if (!block) return { durationMinutes: fallbackMinutes, isRemainingWindow: false };
+  const parsed =
+    typeof block.startMinute === 'number' && typeof block.endMinute === 'number'
+      ? { startMinute: block.startMinute, endMinute: block.endMinute }
+      : parseMinutesRange(block.timeRange || '');
+
+  if (
+    typeof parsed.startMinute === 'number' &&
+    typeof parsed.endMinute === 'number' &&
+    parsed.endMinute > parsed.startMinute
+  ) {
+    const now = new Date();
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    if (nowMin >= parsed.startMinute && nowMin < parsed.endMinute) {
+      return {
+        durationMinutes: Math.max(1, parsed.endMinute - nowMin),
+        isRemainingWindow: true,
+      };
+    }
+    return {
+      durationMinutes: Math.max(5, parsed.endMinute - parsed.startMinute),
+      isRemainingWindow: false,
+    };
+  }
+
+  return { durationMinutes: fallbackMinutes, isRemainingWindow: false };
+}
+
+export function getRoutineProgressToday(): DailyProgressState {
+  const today = getTodayDateKey();
+  if (typeof window === 'undefined') {
+    return { date: today, completedStepKeys: [], completedBlockIds: [] };
+  }
+  try {
+    const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
+    if (raw) {
+      const parsed: DailyProgressState = JSON.parse(raw);
+      if (parsed && parsed.date === today) {
+        return {
+          date: today,
+          completedStepKeys: Array.isArray(parsed.completedStepKeys) ? parsed.completedStepKeys : [],
+          completedBlockIds: Array.isArray(parsed.completedBlockIds) ? parsed.completedBlockIds : [],
+        };
+      }
+    }
+  } catch {}
+  return { date: today, completedStepKeys: [], completedBlockIds: [] };
+}
+
+export function setRoutineBlockCompletedToday(block: RoutineBlock, completed: boolean): DailyProgressState {
+  const cur = getRoutineProgressToday();
+  const blockStepKeys = (block.steps || []).map((_, idx) => `${block.id}:${idx}`);
+  const nextBlockIds = completed
+    ? Array.from(new Set([...cur.completedBlockIds, block.id]))
+    : cur.completedBlockIds.filter((id) => id !== block.id);
+  const nextStepKeys = completed
+    ? Array.from(new Set([...cur.completedStepKeys, ...blockStepKeys]))
+    : cur.completedStepKeys.filter((k) => !blockStepKeys.includes(k));
+
+  const next: DailyProgressState = {
+    date: cur.date,
+    completedBlockIds: nextBlockIds,
+    completedStepKeys: nextStepKeys,
+  };
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(next));
+    } catch {}
+    notifyDailyRoutineUpdated();
+  }
+  return next;
+}
+
+export function toggleRoutineStepToday(
+  block: RoutineBlock,
+  stepIdx: number
+): { progress: DailyProgressState; stepDone: boolean; blockCompleted: boolean } {
+  const cur = getRoutineProgressToday();
+  const stepKey = `${block.id}:${stepIdx}`;
+  const wasDone = cur.completedStepKeys.includes(stepKey);
+  const nextStepKeys = wasDone
+    ? cur.completedStepKeys.filter((k) => k !== stepKey)
+    : [...cur.completedStepKeys, stepKey];
+  const stepDone = !wasDone;
+  const steps = Array.isArray(block.steps) ? block.steps : [];
+  const allStepsDone = steps.length > 0 && steps.every((_, i) => nextStepKeys.includes(`${block.id}:${i}`));
+
+  let nextBlockIds = cur.completedBlockIds;
+  let blockCompleted = false;
+  if (allStepsDone && !nextBlockIds.includes(block.id)) {
+    nextBlockIds = [...nextBlockIds, block.id];
+    blockCompleted = true;
+  } else if (!allStepsDone && nextBlockIds.includes(block.id)) {
+    nextBlockIds = nextBlockIds.filter((id) => id !== block.id);
+  }
+
+  const next: DailyProgressState = {
+    date: cur.date,
+    completedBlockIds: nextBlockIds,
+    completedStepKeys: nextStepKeys,
+  };
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(next));
+    } catch {}
+    notifyDailyRoutineUpdated();
+  }
+  return { progress: next, stepDone, blockCompleted };
+}
+
 export interface DailyRoutineSnapshot {
   today: string;
   blocks: RoutineBlock[];

@@ -34,6 +34,14 @@ import { useKnowledge } from '@/context/KnowledgeContext';
 import { useSettings } from '@/context/SettingsContext';
 import { makeTaskEasierSteps } from '@/utils/makeTaskEasier';
 import {
+  useDailyRoutineReminder,
+  getRoutineProgressToday,
+  toggleRoutineStepToday,
+  computeRoutineFocusMinutes,
+  ROUTINE_REMINDER_EVENT,
+  type DailyProgressState,
+} from '@/utils/dailyRoutineReminder';
+import {
   isDocVideoLesson,
   isDocBookOrDocument,
   transformVideoLessonsInHtml,
@@ -117,6 +125,7 @@ export default function FocusPage() {
   const {
     activeTask,
     activeDoc,
+    activeRoutineBlock,
     activeTargetType,
     customTaskTitle,
     mode,
@@ -131,12 +140,31 @@ export default function FocusPage() {
     resetTimer,
     finishSession,
     selectFocusTask,
+    selectFocusRoutine,
     selectFocusDoc,
     setTimerMode,
     toggleZenMode,
     clearFocusHistory,
     isLoaded,
   } = useFocus();
+
+  const dailyRoutine = useDailyRoutineReminder();
+  const [routineProgress, setRoutineProgress] = useState<DailyProgressState>(() =>
+    getRoutineProgressToday()
+  );
+
+  useEffect(() => {
+    const syncProg = () => setRoutineProgress(getRoutineProgressToday());
+    syncProg();
+    window.addEventListener(ROUTINE_REMINDER_EVENT, syncProg);
+    window.addEventListener('storage', syncProg);
+    window.addEventListener('life_os_cloud_synced', syncProg);
+    return () => {
+      window.removeEventListener(ROUTINE_REMINDER_EVENT, syncProg);
+      window.removeEventListener('storage', syncProg);
+      window.removeEventListener('life_os_cloud_synced', syncProg);
+    };
+  }, []);
 
   const { docs, updateDoc, addDoc, toggleDocReminder } = useKnowledge();
   const { tasks, toggleSubtask, breakdownTask } = useTasks();
@@ -167,7 +195,7 @@ export default function FocusPage() {
   };
 
   const [taskPickerOpen, setTaskPickerOpen] = useState(false);
-  const [targetTab, setTargetTab] = useState<'tasks' | 'knowledge' | 'videos'>('tasks');
+  const [targetTab, setTargetTab] = useState<'tasks' | 'routine' | 'knowledge' | 'videos'>('tasks');
   const [videoModalOpen, setVideoModalOpen] = useState(false);
   const [targetSearchQuery, setTargetSearchQuery] = useState('');
   const [activeFocusVideoIndex, setActiveFocusVideoIndex] = useState(0);
@@ -872,13 +900,29 @@ export default function FocusPage() {
 
             <div className={styles.zenTargetInfo}>
               <span className={styles.zenTargetLabel}>
-                {activeDoc ? (isDocVideoLesson(activeDoc) ? 'VIDEO LESSON' : 'BOOK') : 'TARGET'}
+                {activeDoc
+                  ? isDocVideoLesson(activeDoc)
+                    ? 'VIDEO LESSON'
+                    : 'BOOK'
+                  : activeTargetType === 'routine' && activeRoutineBlock
+                  ? 'ROUTINE'
+                  : 'TARGET'}
               </span>
               <span
                 className={styles.zenTargetTitle}
-                title={activeDoc ? activeDoc.title : (liveActiveTask?.title || customTaskTitle || 'Focus Session')}
+                title={
+                  activeDoc
+                    ? activeDoc.title
+                    : activeTargetType === 'routine' && activeRoutineBlock
+                    ? activeRoutineBlock.title
+                    : liveActiveTask?.title || customTaskTitle || 'Focus Session'
+                }
               >
-                {activeDoc ? activeDoc.title : (liveActiveTask?.title || customTaskTitle || 'Focus Session')}
+                {activeDoc
+                  ? activeDoc.title
+                  : activeTargetType === 'routine' && activeRoutineBlock
+                  ? activeRoutineBlock.title
+                  : liveActiveTask?.title || customTaskTitle || 'Focus Session'}
               </span>
             </div>
           </div>
@@ -1253,6 +1297,22 @@ export default function FocusPage() {
             <div className={styles.focusCard}>
               {/* Mode Switcher Tabs — text only, minimalist */}
               <div className={styles.modeTabs}>
+                {activeTargetType === 'routine' && activeRoutineBlock && (
+                  <button
+                    type="button"
+                    className={`${styles.modeTab} ${mode === 'custom' ? styles.activeMode : ''}`}
+                    onClick={() => {
+                      const { durationMinutes } = computeRoutineFocusMinutes(
+                        activeRoutineBlock,
+                        settings.focusPreferences?.pomodoroDuration || 25
+                      );
+                      setTimerMode('custom', durationMinutes);
+                    }}
+                    title="Sync timer to this routine block's time window"
+                  >
+                    Block Time ({computeRoutineFocusMinutes(activeRoutineBlock, 25).durationMinutes}m)
+                  </button>
+                )}
                 <button
                   className={`${styles.modeTab} ${mode === 'pomodoro' ? styles.activeMode : ''}`}
                   onClick={() => setTimerMode('pomodoro')}
@@ -1313,23 +1373,29 @@ export default function FocusPage() {
               <div className={styles.currentTaskArea} data-tour="focus-task-select">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
                   <span className={styles.taskTagPill}>
-                    {activeDoc ? (isDocVideoLesson(activeDoc) ? 'VIDEO LESSON TARGET' : 'READING TARGET') : 'CURRENT TARGET'}
+                    {activeDoc
+                      ? isDocVideoLesson(activeDoc)
+                        ? 'VIDEO LESSON TARGET'
+                        : 'READING TARGET'
+                      : activeTargetType === 'routine' && activeRoutineBlock
+                      ? `ROUTINE · ${activeRoutineBlock.timeRange || 'TODAY'}`
+                      : 'CURRENT TARGET'}
                   </span>
                   <button
                     type="button"
                     className={styles.btnSwitchTargetInline}
                     onClick={() => setTaskPickerOpen(true)}
-                    title="Switch focus target (Tasks, Books, or Video Lessons)"
+                    title="Switch focus target (Tasks, Routine, Books, or Video Lessons)"
                   >
                     <RotateCcw size={11} />
                     <span>Switch Target</span>
                   </button>
-                  {parentProject && (
+                  {activeTargetType !== 'routine' && parentProject && (
                     <span style={{ fontSize: '11px', color: 'var(--color-accent-light)', background: 'var(--color-surface-2)', padding: '2px 8px', borderRadius: '4px' }}>
                       Project: {parentProject.title}
                     </span>
                   )}
-                  {liveActiveTask?.estimatedDuration && (
+                  {activeTargetType !== 'routine' && liveActiveTask?.estimatedDuration && (
                     <span style={{ fontSize: '11px', color: 'var(--color-text-faint)' }}>
                       Est: {liveActiveTask.estimatedDuration}m • Act: {Math.round((liveActiveTask.actualDuration || 0) + secondsElapsed / 60)}m
                     </span>
@@ -1337,8 +1403,20 @@ export default function FocusPage() {
                 </div>
 
                 <h2 className={styles.taskTitle} id="focus-task-title">
-                  {activeDoc ? activeDoc.title : liveActiveTask ? liveActiveTask.title : customTaskTitle || 'Focus Session'}
+                  {activeDoc
+                    ? activeDoc.title
+                    : activeTargetType === 'routine' && activeRoutineBlock
+                    ? activeRoutineBlock.title
+                    : liveActiveTask
+                    ? liveActiveTask.title
+                    : customTaskTitle || 'Focus Session'}
                 </h2>
+
+                {activeTargetType === 'routine' && activeRoutineBlock?.subLabel && (
+                  <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', margin: 0 }}>
+                    {activeRoutineBlock.subLabel}
+                  </p>
+                )}
 
                 {activeDoc && (
                   <div style={{ margin: '8px 0' }}>
@@ -1368,8 +1446,131 @@ export default function FocusPage() {
               {/* One Next Action Spotlight + Optional Full Checklist */}
               {!activeDoc && (
                 <div className={styles.subtasksBox}>
-                  {(() => {
-                    const allSubs = liveActiveTask?.subtasks || [];
+                  {activeTargetType === 'routine' && activeRoutineBlock ? (
+                    (() => {
+                      const rSteps = (activeRoutineBlock.steps || []).map((label, idx) => ({
+                        idx,
+                        id: `${activeRoutineBlock.id}:${idx}`,
+                        title: label,
+                        completed:
+                          routineProgress.completedBlockIds.includes(activeRoutineBlock.id) ||
+                          routineProgress.completedStepKeys.includes(`${activeRoutineBlock.id}:${idx}`),
+                      }));
+                      const completedCount = rSteps.filter((s) => s.completed).length;
+                      const nextStep = rSteps.find((s) => !s.completed) || null;
+
+                      return (
+                        <>
+                          <div className={styles.subtasksHeaderRow}>
+                            <span className={styles.subtasksLabel}>
+                              {nextStep
+                                ? `Next Routine Step (${completedCount}/${rSteps.length} done)`
+                                : rSteps.length > 0
+                                ? `All ${rSteps.length} routine steps completed`
+                                : 'Routine Focus'}
+                            </span>
+
+                            {rSteps.length > 1 && (
+                              <button
+                                type="button"
+                                className={styles.btnMagicBreakdown}
+                                onClick={() => setShowAllFocusSteps((v) => !v)}
+                              >
+                                {showAllFocusSteps ? 'Focus on 1 step' : `All steps (${rSteps.length})`}
+                              </button>
+                            )}
+                          </div>
+
+                          {rSteps.length > 0 ? (
+                            showAllFocusSteps ? (
+                              rSteps.map((st) => (
+                                <div
+                                  key={st.id}
+                                  className={`${styles.subtaskRow} ${st.completed ? styles.done : ''}`}
+                                >
+                                  <button
+                                    type="button"
+                                    style={{
+                                      background: 'transparent',
+                                      border: 'none',
+                                      cursor: 'pointer',
+                                      padding: 0,
+                                      color: st.completed
+                                        ? 'var(--color-success)'
+                                        : 'var(--color-text-faint)',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                    }}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      const res = toggleRoutineStepToday(activeRoutineBlock, st.idx);
+                                      setRoutineProgress(res.progress);
+                                      playSubtaskTick();
+                                    }}
+                                  >
+                                    {st.completed ? <CheckSquare size={16} /> : <Square size={16} />}
+                                  </button>
+                                  <span style={{ flex: 1, textAlign: 'left' }}>{st.title}</span>
+                                </div>
+                              ))
+                            ) : nextStep ? (
+                              <div className={styles.nextActionSpotlightRow}>
+                                <button
+                                  type="button"
+                                  style={{
+                                    background: 'transparent',
+                                    border: 'none',
+                                    cursor: 'pointer',
+                                    padding: 0,
+                                    color: 'var(--color-accent)',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                  }}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    const res = toggleRoutineStepToday(activeRoutineBlock, nextStep.idx);
+                                    setRoutineProgress(res.progress);
+                                    playSubtaskTick();
+                                  }}
+                                  aria-label="Complete routine step"
+                                >
+                                  <Square size={17} />
+                                </button>
+                                <span style={{ flex: 1, textAlign: 'left', fontWeight: 600 }}>
+                                  {nextStep.title}
+                                </span>
+                              </div>
+                            ) : (
+                              <p
+                                style={{
+                                  fontSize: '12px',
+                                  color: 'var(--color-success)',
+                                  margin: 0,
+                                  padding: '4px 0',
+                                }}
+                              >
+                                Every step in this routine block is complete—nice work!
+                              </p>
+                            )
+                          ) : (
+                            <p
+                              style={{
+                                fontSize: '12px',
+                                color: 'var(--color-text-muted)',
+                                margin: 0,
+                                padding: '4px 0',
+                                textAlign: 'left',
+                              }}
+                            >
+                              Focus calmly on this routine block until the timer finishes.
+                            </p>
+                          )}
+                        </>
+                      );
+                    })()
+                  ) : (
+                    (() => {
+                      const allSubs = liveActiveTask?.subtasks || [];
                     const completedCount = allSubs.filter((s) => s.completed).length;
                     const nextStep = allSubs.find((s) => !s.completed) || null;
 
@@ -1496,7 +1697,8 @@ export default function FocusPage() {
                         )}
                       </>
                     );
-                  })()}
+                  })()
+                  )}
                 </div>
               )}
 
@@ -2106,7 +2308,7 @@ export default function FocusPage() {
               </button>
             </div>
 
-            {/* Tabs: Tasks vs Books vs Video Lessons */}
+            {/* Tabs: Tasks vs Routine vs Books vs Video Lessons */}
             <div className={styles.targetTabGroup}>
               <button
                 type="button"
@@ -2114,6 +2316,13 @@ export default function FocusPage() {
                 onClick={() => setTargetTab('tasks')}
               >
                 Tasks ({filteredTasks.length})
+              </button>
+              <button
+                type="button"
+                className={`${styles.targetTab} ${targetTab === 'routine' ? styles.targetTabActive : ''}`}
+                onClick={() => setTargetTab('routine')}
+              >
+                Routine ({dailyRoutine.blocks.length})
               </button>
               <button
                 type="button"
@@ -2207,6 +2416,84 @@ export default function FocusPage() {
                     </p>
                   )}
                 </>
+              ) : targetTab === 'routine' ? (
+                dailyRoutine.blocks.filter((b) =>
+                  b.title.toLowerCase().includes(targetSearchQuery.toLowerCase()) ||
+                  (b.timeRange || '').toLowerCase().includes(targetSearchQuery.toLowerCase())
+                ).length > 0 ? (
+                  dailyRoutine.blocks
+                    .filter(
+                      (b) =>
+                        b.title.toLowerCase().includes(targetSearchQuery.toLowerCase()) ||
+                        (b.timeRange || '').toLowerCase().includes(targetSearchQuery.toLowerCase())
+                    )
+                    .map((block) => {
+                      const isDone = routineProgress.completedBlockIds.includes(block.id);
+                      const isCurrent = dailyRoutine.activeBlock?.id === block.id;
+                      const { durationMinutes, isRemainingWindow } = computeRoutineFocusMinutes(
+                        block,
+                        settings.focusPreferences?.pomodoroDuration || 25
+                      );
+                      return (
+                        <div
+                          key={block.id}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '10px',
+                            background: 'var(--color-surface-2)',
+                            padding: 'var(--space-3)',
+                            borderRadius: 'var(--radius-lg)',
+                            cursor: 'pointer',
+                            opacity: isDone ? 0.68 : 1,
+                            border:
+                              activeTargetType === 'routine' && activeRoutineBlock?.id === block.id
+                                ? '1px solid var(--color-accent)'
+                                : '1px solid var(--color-border-subtle)',
+                          }}
+                          onClick={() => {
+                            selectFocusRoutine(block, { autoStart: true });
+                            setFocusViewMode('timer');
+                            setTaskPickerOpen(false);
+                          }}
+                        >
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                              {isCurrent && (
+                                <span
+                                  style={{
+                                    fontSize: '10px',
+                                    fontWeight: 700,
+                                    textTransform: 'uppercase',
+                                    padding: '1px 6px',
+                                    borderRadius: '4px',
+                                    background: 'var(--color-surface)',
+                                    border: '1px solid var(--color-border)',
+                                  }}
+                                >
+                                  Current
+                                </span>
+                              )}
+                              <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--color-text)' }}>
+                                {block.title}
+                              </span>
+                            </div>
+                            <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
+                              {block.timeRange} • {isRemainingWindow ? `${durationMinutes}m left` : `${durationMinutes}m block`}
+                            </span>
+                          </div>
+                          <button className={styles.btnReset} style={{ padding: '3px 10px', fontSize: '11px', whiteSpace: 'nowrap' }}>
+                            Start {durationMinutes}m
+                          </button>
+                        </div>
+                      );
+                    })
+                ) : (
+                  <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-faint)', textAlign: 'center', padding: '16px 0' }}>
+                    No routine blocks found. Visit Daily Routine to add blocks.
+                  </p>
+                )
               ) : targetTab === 'tasks' ? (
                 filteredTasks.length > 0 ? (
                   filteredTasks.map((task) => (
@@ -2329,7 +2616,14 @@ export default function FocusPage() {
             </div>
 
             <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', margin: 0 }}>
-              Log {Math.max(1, Math.round(secondsElapsed / 60))} minutes of deep focus to {activeDoc ? `Reading: "${activeDoc.title}"` : activeTask ? `"${activeTask.title}"` : customTaskTitle}.
+              Log {Math.max(1, Math.round(secondsElapsed / 60))} minutes of deep focus to{' '}
+              {activeDoc
+                ? `Reading: "${activeDoc.title}"`
+                : activeTargetType === 'routine' && activeRoutineBlock
+                ? `Routine: "${activeRoutineBlock.title}"`
+                : activeTask
+                ? `"${activeTask.title}"`
+                : customTaskTitle}.
             </p>
 
             <form onSubmit={handleFinishSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
@@ -2356,7 +2650,18 @@ export default function FocusPage() {
                 />
               </div>
 
-              {liveActiveTask && (
+              {activeTargetType === 'routine' && activeRoutineBlock && (
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--text-xs)', color: 'var(--color-text)', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={markDoneOnFinish}
+                    onChange={(e) => setMarkDoneOnFinish(e.target.checked)}
+                  />
+                  <span>Mark routine block &ldquo;{activeRoutineBlock.title}&rdquo; as completed today</span>
+                </label>
+              )}
+
+              {activeTargetType !== 'routine' && liveActiveTask && (
                 <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--text-xs)', color: 'var(--color-text)', cursor: 'pointer' }}>
                   <input
                     type="checkbox"

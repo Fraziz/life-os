@@ -376,14 +376,15 @@
     }
 
     .edgeLineHandle:hover,
-    .edgeLineHandle.active {
-      width: 30px;
+    .edgeLineHandle.active,
+    .edgeLineHandle.focusActive {
+      width: 36px;
     }
 
     .edgeLineHandle:hover .edgeSliver,
     .edgeLineHandle.active .edgeSliver {
-      width: 28px;
-      height: 68px;
+      width: 32px;
+      height: 70px;
       opacity: 1;
       background: var(--edge-hover-bg);
       border-color: var(--edge-hover-border);
@@ -391,9 +392,40 @@
       animation: none;
     }
 
+    .edgeLineHandle.focusActive .edgeSliver {
+      width: 35px;
+      height: 76px;
+      opacity: 1;
+      background: var(--edge-hover-bg);
+      border-color: var(--edge-hover-border);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34), 0 0 12px var(--edge-line-glow);
+      animation: none;
+      flex-direction: column;
+      gap: 4px;
+      padding: 4px 2px;
+    }
+
+    .edgeProgressFill {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 0%;
+      background: var(--edge-line-bg);
+      opacity: 0;
+      pointer-events: none;
+      transition: height 0.5s ease, opacity 0.2s ease;
+    }
+
+    .edgeLineHandle.focusActive .edgeProgressFill {
+      opacity: 0.28;
+    }
+
     .edgeMiniLogo {
-      width: 16px;
-      height: 16px;
+      position: relative;
+      z-index: 1;
+      width: 15px;
+      height: 15px;
       object-fit: contain;
       opacity: 0;
       transform: scale(0.75);
@@ -402,9 +434,51 @@
     }
 
     .edgeLineHandle:hover .edgeMiniLogo,
-    .edgeLineHandle.active .edgeMiniLogo {
+    .edgeLineHandle.active .edgeMiniLogo,
+    .edgeLineHandle.focusActive .edgeMiniLogo {
       opacity: 1;
       transform: scale(1);
+    }
+
+    .edgeTimerText {
+      position: relative;
+      z-index: 1;
+      display: none;
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+      line-height: 1;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .edgeLineHandle.focusActive .edgeTimerText {
+      display: block;
+    }
+
+    .edgeLineHandle.focusPaused .edgeTimerText {
+      opacity: 0.76;
+    }
+
+    .circleTimerChip {
+      position: absolute;
+      bottom: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: var(--edge-hover-bg);
+      border: 1px solid var(--edge-hover-border);
+      color: #ffffff;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 8.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      pointer-events: none;
     }
 
     /* ── Design 3: Minimalist Pill Badge ── */
@@ -485,7 +559,8 @@
     <div id="mode-circle" class="circleBubble"
       title="Click for Edge Sidebar · Drag to move · Swipe to edge for Edge Handle · Right-click for styles">
       <img src="logo.png" alt="Sariling Mundo" class="circleLogo" />
-      <span class="statusPip"></span>
+      <span id="circle-pip" class="statusPip"></span>
+      <span id="circle-timer" class="circleTimerChip hidden">25:00</span>
     </div>
 
     <!-- Mode: Edge Line (Swipe / Click) -->
@@ -493,7 +568,9 @@
       <div id="edge-handle" class="edgeLineHandle"
         title="Click or swipe inward for Edge Sidebar · Drag up/down to move · Right-click for styles">
         <span class="edgeSliver">
+          <span id="edge-progress-fill" class="edgeProgressFill"></span>
           <img src="logo.png" alt="Sariling Mundo" class="edgeMiniLogo" />
+          <span id="edge-timer-text" class="edgeTimerText">25:00</span>
         </span>
       </div>
     </div>
@@ -509,10 +586,96 @@
 
   <script>
     const elCircle = document.getElementById('mode-circle');
+    const elCirclePip = document.getElementById('circle-pip');
+    const elCircleTimer = document.getElementById('circle-timer');
     const elLineWrap = document.getElementById('mode-line');
     const elLineHandle = document.getElementById('edge-handle');
+    const elEdgeProgressFill = document.getElementById('edge-progress-fill');
+    const elEdgeTimerText = document.getElementById('edge-timer-text');
     const elPill = document.getElementById('mode-pill');
     const elPillLabel = document.getElementById('pill-label');
+
+    let focusTickTimer = null;
+
+    function formatCompactTimer(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      if (s >= 3600) {
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        return h + 'h' + String(m).padStart(2, '0') + 'm';
+      }
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+    }
+
+    function renderLiveFocusOnHandle() {
+      const fs = currentState && currentState.focusState ? currentState.focusState : null;
+      const now = Date.now();
+      let isRunning = Boolean(fs && fs.isRunning);
+      let remSec = fs && typeof fs.pausedSecondsRemaining === 'number'
+        ? fs.pausedSecondsRemaining
+        : (fs && fs.durationSeconds) || 0;
+
+      if (isRunning && fs && fs.mode !== 'flow' && typeof fs.endTimeMs === 'number') {
+        remSec = Math.max(0, Math.ceil((fs.endTimeMs - now) / 1000));
+        if (remSec <= 0) isRunning = false;
+      } else if (isRunning && fs && fs.mode === 'flow' && fs.runStartedAtMs) {
+        remSec = (fs.accumulatedElapsedSeconds || 0) + Math.max(0, Math.floor((now - fs.runStartedAtMs) / 1000));
+      }
+
+      const durSec = (fs && fs.durationSeconds) || 1500;
+      const isPausedMid = Boolean(
+        !isRunning &&
+        fs &&
+        ((fs.accumulatedElapsedSeconds || 0) > 0 || (remSec > 0 && remSec < durSec))
+      );
+      const showFocus = Boolean(isRunning || isPausedMid);
+
+      elLineHandle.classList.toggle('focusActive', showFocus);
+      elLineHandle.classList.toggle('focusPaused', isPausedMid);
+
+      if (showFocus && fs) {
+        const timeText = formatCompactTimer(remSec);
+        const pct = durSec > 0 ? Math.min(100, Math.max(4, Math.round(((durSec - remSec) / durSec) * 100))) : 0;
+        if (elEdgeTimerText) elEdgeTimerText.textContent = timeText;
+        if (elEdgeProgressFill) elEdgeProgressFill.style.height = pct + '%';
+        if (elCircleTimer) {
+          elCircleTimer.textContent = timeText;
+          elCircleTimer.classList.remove('hidden');
+        }
+        if (elCirclePip) elCirclePip.classList.add('hidden');
+        if (elPillLabel) {
+          const shortTarget = String(fs.targetTitle || 'Focus').slice(0, 12);
+          elPillLabel.textContent = timeText + ' · ' + shortTarget;
+        }
+        if (elLineHandle) {
+          elLineHandle.title =
+            (isRunning ? 'Focusing: ' : 'Paused: ') +
+            (fs.targetTitle || 'Focus Session') +
+            ' (' + timeText + ') — Click for Focus Space';
+        }
+      } else {
+        if (elEdgeProgressFill) elEdgeProgressFill.style.height = '0%';
+        if (elCircleTimer) elCircleTimer.classList.add('hidden');
+        if (elCirclePip) elCirclePip.classList.remove('hidden');
+        if (currentState && currentState.pillText && elPillLabel) {
+          elPillLabel.textContent = currentState.pillText;
+        }
+      }
+    }
+
+    function syncFocusInterval() {
+      if (focusTickTimer) {
+        clearInterval(focusTickTimer);
+        focusTickTimer = null;
+      }
+      renderLiveFocusOnHandle();
+      const fs = currentState && currentState.focusState;
+      if (fs && fs.isRunning) {
+        focusTickTimer = setInterval(renderLiveFocusOnHandle, 1000);
+      }
+    }
 
     let currentState = {
       mode: 'circle',
@@ -576,6 +739,7 @@
       if (state.pillText && elPillLabel) {
         elPillLabel.textContent = state.pillText;
       }
+      syncFocusInterval();
     }
 
     if (window.sarilingBubble) {

@@ -11,6 +11,7 @@ import { sanitizeBannerHref, sanitizeSystemConfig } from '../src/lib/systemConfi
 import { maskSecretKey } from '../src/lib/serverAiVault';
 import { generateSmartMicroSteps } from '../src/utils/makeTaskEasier';
 import { computeDaysBetween, getLocalTodayDateStr } from '../src/utils/welcomeBack';
+import { parseMinutesRange, computeRoutineFocusMinutes } from '../src/utils/dailyRoutineReminder';
 
 test('SSRF protection blocks private networks, localhost, metadata, and obfuscated IPs', () => {
   assert.equal(isPrivateOrReservedHost('127.0.0.1'), true);
@@ -208,4 +209,27 @@ test('Welcome Back date math calculates calendar day gaps cleanly across months'
   assert.equal(computeDaysBetween('2026-11-27', '2026-11-28'), 1);
   assert.equal(computeDaysBetween('2026-10-30', '2026-11-02'), 3);
   assert.equal(getLocalTodayDateStr(new Date(2026, 10, 28)), '2026-11-28');
+});
+
+test('Routine Focus duration calculator parses AM/PM windows and falls back cleanly', () => {
+  const morning = parseMinutesRange('7:00 – 8:00 AM');
+  assert.equal(morning.startMinute, 420);
+  assert.equal(morning.endMinute, 480);
+
+  const crossNoon = parseMinutesRange('10:00 AM - 12:00 PM');
+  assert.equal(crossNoon.startMinute, 600);
+  assert.equal(crossNoon.endMinute, 720);
+
+  const evening = parseMinutesRange('8:00 – 9:30 PM');
+  assert.equal(evening.startMinute, 1200);
+  assert.equal(evening.endMinute, 1290);
+
+  const anytime = computeRoutineFocusMinutes({
+    id: 'r-any',
+    title: 'Stretch',
+    timeRange: 'Anytime',
+    steps: [],
+  }, 25);
+  assert.equal(anytime.durationMinutes, 25);
+  assert.equal(anytime.isRemainingWindow, false);
 });
