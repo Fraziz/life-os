@@ -211,6 +211,7 @@ export default function FocusPage() {
   const [parkingLotInput, setParkingLotInput] = useState('');
   const [parkedNotice, setParkedNotice] = useState(false);
   const [zenParkOpen, setZenParkOpen] = useState(false);
+  const [zenSoundOpen, setZenSoundOpen] = useState(false);
   const [ambientExpanded, setAmbientExpanded] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('lifeos_ambient_expanded');
@@ -267,16 +268,66 @@ export default function FocusPage() {
     };
   }, []);
 
-  // Escape key to exit Zen Mode
+  // Zen Mode keyboard shortcuts: Space (Start/Pause), P (Park Thought), S (Sound), Esc (Close popover or Exit Zen)
   useEffect(() => {
+    if (!isZenMode) {
+      setZenParkOpen(false);
+      setZenSoundOpen(false);
+      return;
+    }
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isZenMode) {
+      if (taskPickerOpen || finishModalOpen || videoModalOpen) return;
+
+      const target = e.target as HTMLElement | null;
+      const isEditable =
+        Boolean(target) &&
+        (['INPUT', 'TEXTAREA', 'SELECT'].includes(target!.tagName) || target!.isContentEditable);
+
+      if (e.key === 'Escape') {
+        if (zenParkOpen || zenSoundOpen) {
+          e.preventDefault();
+          setZenParkOpen(false);
+          setZenSoundOpen(false);
+          return;
+        }
         toggleZenMode();
+        return;
+      }
+
+      if (isEditable || e.metaKey || e.ctrlKey || e.altKey) return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (isRunning) {
+          pauseTimer();
+        } else {
+          startTimer();
+        }
+      } else if (e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+        setZenSoundOpen(false);
+        setZenParkOpen((prev) => !prev);
+      } else if (e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        setZenParkOpen(false);
+        setZenSoundOpen((prev) => !prev);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isZenMode, toggleZenMode]);
+  }, [
+    isZenMode,
+    isRunning,
+    zenParkOpen,
+    zenSoundOpen,
+    taskPickerOpen,
+    finishModalOpen,
+    videoModalOpen,
+    toggleZenMode,
+    startTimer,
+    pauseTimer,
+  ]);
 
   // Sync content into book container ref whenever activeDoc or focusViewMode changes
   const getRichHtml = (content: string) => {
@@ -866,11 +917,24 @@ export default function FocusPage() {
     return rem === 0 ? `${h}h` : `${h}h ${rem}m`;
   }
 
+  const isBookZenView = Boolean(activeDoc && focusViewMode === 'book');
+  const activeSoundMeta = SOUNDSCAPES.find((s) => s.id === ambientSound) || null;
+  const isBreakMode = mode === 'short_break' || mode === 'long_break';
+  const hasFocusStepsTarget = Boolean(
+    (activeTargetType === 'routine' && activeRoutineBlock) || liveActiveTask
+  );
+  const timerProgressPct =
+    mode === 'flow'
+      ? Math.min(100, (secondsElapsed / 1500) * 100)
+      : timerDurationSeconds > 0
+        ? Math.min(100, Math.max(0, ((timerDurationSeconds - secondsRemaining) / timerDurationSeconds) * 100))
+        : 0;
+
   return (
     <div className={`${styles.page} ${isZenMode ? styles.zenMode : ''}`}>
-      {/* ── Zen Mode Top Minimalist Floating Bar ── */}
+      {/* ── Zen Mode Header: Quiet Corner Pills (Timer View) vs Compact Reader Bar (Book/Video View) ── */}
       {isZenMode && (
-        <div className={styles.zenTopBar}>
+        <div className={isBookZenView ? styles.zenTopBar : styles.zenCornerBar}>
           <div className={styles.zenTopLeft}>
             <button
               type="button"
@@ -878,86 +942,74 @@ export default function FocusPage() {
               onClick={toggleZenMode}
               title="Exit Zen Mode (or press Esc)"
             >
-              ← Exit <span className={styles.escBadge}>Esc</span>
+              <span>← Exit</span>
+              <span className={styles.escBadge}>Esc</span>
             </button>
 
-            <div className={styles.zenTargetInfo}>
-              <span className={styles.zenTargetLabel}>
-                {activeDoc
-                  ? isDocVideoLesson(activeDoc)
-                    ? 'VIDEO LESSON'
-                    : 'BOOK'
-                  : activeTargetType === 'routine' && activeRoutineBlock
-                    ? 'ROUTINE'
-                    : 'TARGET'}
-              </span>
-              <span
-                className={styles.zenTargetTitle}
-                title={
-                  activeDoc
-                    ? activeDoc.title
-                    : activeTargetType === 'routine' && activeRoutineBlock
-                      ? activeRoutineBlock.title
-                      : liveActiveTask?.title || customTaskTitle || 'Focus Session'
-                }
-              >
-                {activeDoc
-                  ? activeDoc.title
-                  : activeTargetType === 'routine' && activeRoutineBlock
-                    ? activeRoutineBlock.title
-                    : liveActiveTask?.title || customTaskTitle || 'Focus Session'}
-              </span>
-            </div>
+            {isBookZenView && activeDoc && (
+              <div className={styles.zenTargetInfo}>
+                <span className={styles.zenTargetDot} aria-hidden="true" />
+                <span className={styles.zenTargetKind}>
+                  {isDocVideoLesson(activeDoc) ? 'Video' : 'Book'}
+                </span>
+                <span className={styles.zenTargetSep}>·</span>
+                <span className={styles.zenTargetTitle} title={activeDoc.title}>
+                  {activeDoc.title}
+                </span>
+              </div>
+            )}
           </div>
 
           <div className={styles.zenTopRight}>
-            {/* Minimalist Live Timer Capsule */}
-            <div className={styles.zenTimerCapsule}>
-              <span className={`${styles.zenTimerStatusDot} ${isRunning ? styles.zenTimerActiveDot : ''}`} />
-              <span className={styles.zenTimerDigits}>
-                {mode === 'flow' ? formatTimer(secondsElapsed) : formatTimer(secondsRemaining)}
-              </span>
-              {isRunning ? (
+            {/* Live Timer Capsule ONLY shown when in Book/Video Reader Zen Mode (no duplicate timer!) */}
+            {isBookZenView && (
+              <div className={styles.zenTimerCapsule}>
+                <span className={`${styles.zenTimerStatusDot} ${isRunning ? styles.zenTimerActiveDot : ''}`} />
+                <span className={styles.zenTimerDigits}>
+                  {mode === 'flow' ? formatTimer(secondsElapsed) : formatTimer(secondsRemaining)}
+                </span>
+                {isRunning ? (
+                  <button
+                    type="button"
+                    className={styles.zenTimerActionBtn}
+                    onClick={pauseTimer}
+                    title="Pause Focus Timer"
+                  >
+                    Pause
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className={`${styles.zenTimerActionBtn} ${styles.zenTimerActionStart}`}
+                    onClick={startTimer}
+                    title="Start Focus Timer"
+                  >
+                    {secondsElapsed > 0 ? 'Resume' : 'Start'}
+                  </button>
+                )}
                 <button
                   type="button"
-                  className={styles.zenTimerActionBtn}
-                  onClick={pauseTimer}
-                  title="Pause Focus Timer"
+                  className={styles.zenTimerResetBtn}
+                  onClick={resetTimer}
+                  title="Reset timer"
                 >
-                  Pause
+                  Reset
                 </button>
-              ) : (
                 <button
                   type="button"
-                  className={`${styles.zenTimerActionBtn} ${styles.zenTimerActionStart}`}
-                  onClick={startTimer}
-                  title="Start Focus Timer"
+                  className={styles.zenTimerFinishBtn}
+                  onClick={() => setFinishModalOpen(true)}
+                  title="Finish & Log Focus Session"
                 >
-                  {secondsElapsed > 0 ? 'Resume' : 'Start'}
+                  Finish
                 </button>
-              )}
-              <button
-                type="button"
-                className={styles.zenTimerResetBtn}
-                onClick={resetTimer}
-                title="Reset timer"
-              >
-                Reset
-              </button>
-              <button
-                type="button"
-                className={styles.zenTimerFinishBtn}
-                onClick={() => setFinishModalOpen(true)}
-                title="Finish & Log Focus Session"
-              >
-                Finish
-              </button>
-            </div>
+              </div>
+            )}
 
-            {/* Knowledge reading tools when reading a book */}
+            {/* Knowledge reading tools when activeDoc is selected */}
             {activeDoc && (
               <div className={styles.zenBookTools}>
-                {!isDocVideoLesson(activeDoc) && (
+                {isBookZenView && !isDocVideoLesson(activeDoc) && (
                   <>
                     <span className={styles.zenReadingStat} title="Reading progress">
                       {readingScrollPercent}%
@@ -974,13 +1026,12 @@ export default function FocusPage() {
                   </>
                 )}
 
-                {/* Minimal View Toggle in Zen Mode */}
                 <div className={styles.zenViewToggle}>
                   <button
                     type="button"
                     className={`${styles.zenViewBtn} ${focusViewMode === 'book' ? styles.zenViewBtnActive : ''}`}
                     onClick={() => setFocusViewMode('book')}
-                    title={isDocVideoLesson(activeDoc) ? "Switch to Video Lesson Studio" : "Switch to Book Reader View"}
+                    title={isDocVideoLesson(activeDoc) ? 'Switch to Video Lesson Studio' : 'Switch to Book Reader View'}
                   >
                     {isDocVideoLesson(activeDoc) ? 'Video' : 'Book'}
                   </button>
@@ -996,52 +1047,121 @@ export default function FocusPage() {
               </div>
             )}
 
-            {/* Ambient Sound status & quick mute */}
-            {ambientSound !== 'off' && (
-              <div className={styles.zenAmbientWrap}>
-                <span className={styles.zenAmbientLabel}>♫</span>
-                <button
-                  type="button"
-                  className={styles.zenMuteBtn}
-                  onClick={() => handleAmbientToggle('off')}
-                  title="Mute ambient sound"
-                >
-                  Mute
-                </button>
-              </div>
-            )}
+            {/* Minimalist Soundscape Picker Pill */}
+            <button
+              type="button"
+              className={`${styles.zenParkTrigger} ${zenSoundOpen || ambientSound !== 'off' ? styles.zenParkTriggerActive : ''}`}
+              onClick={() => {
+                setZenParkOpen(false);
+                setZenSoundOpen((prev) => !prev);
+              }}
+              title="Ambient Soundscapes (Press S)"
+            >
+              {ambientSound !== 'off' ? (
+                <>
+                  <span className={styles.zenSoundLiveDot} aria-hidden="true" />
+                  <span>{activeSoundMeta?.title || 'Sound'}</span>
+                </>
+              ) : (
+                <>
+                  <Volume2 size={12} />
+                  <span>Sound</span>
+                </>
+              )}
+            </button>
 
             {/* ADHD Distraction Thought Quick-Park Trigger */}
             <button
               type="button"
               className={`${styles.zenParkTrigger} ${zenParkOpen ? styles.zenParkTriggerActive : ''}`}
-              onClick={() => setZenParkOpen((prev) => !prev)}
-              title="Park an ADHD thought without breaking focus"
+              onClick={() => {
+                setZenSoundOpen(false);
+                setZenParkOpen((prev) => !prev);
+              }}
+              title="Park a distracting thought without breaking focus (Press P)"
             >
-              {zenParkOpen ? 'Close Park' : 'Park Thought'}
+              <span>{zenParkOpen ? 'Close Park' : 'Park Thought'}</span>
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Floating Soundscape Popover (Zen Mode) */}
+      {isZenMode && zenSoundOpen && (
+        <div className={styles.zenSoundDropdown} role="dialog" aria-label="Ambient Soundscapes">
+          <div className={styles.zenPopoverHeader}>
+            <span className={styles.zenPopoverTitle}>Ambient Soundscape</span>
+            {ambientSound !== 'off' && (
+              <button
+                type="button"
+                className={styles.zenMuteBtn}
+                onClick={() => handleAmbientToggle('off')}
+              >
+                Stop Sound
+              </button>
+            )}
+          </div>
+          <div className={styles.zenSoundGrid}>
+            {SOUNDSCAPES.map((s) => {
+              const active = ambientSound === s.id;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`${styles.zenSoundOption} ${active ? styles.zenSoundOptionActive : ''}`}
+                  onClick={() => handleAmbientToggle(s.id)}
+                >
+                  <div className={styles.zenSoundOptionText}>
+                    <span className={styles.zenSoundName}>{s.title}</span>
+                    <span className={styles.zenSoundSub}>{s.subtitle}</span>
+                  </div>
+                  {active && <span className={styles.zenSoundLiveDot} aria-hidden="true" />}
+                </button>
+              );
+            })}
+          </div>
+          {ambientSound !== 'off' && (
+            <div className={styles.zenSoundVolRow}>
+              <Volume2 size={13} className={styles.ambientVolIcon} />
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                value={ambientVol}
+                onChange={handleVolumeChange}
+                className={styles.ambientSlider}
+                aria-label="Ambient volume"
+              />
+              <span className={styles.ambientVolLabel}>{Math.round(ambientVol * 100)}%</span>
+            </div>
+          )}
         </div>
       )}
 
       {/* Floating Distraction Park Dropdown (Zen Mode) */}
       {isZenMode && zenParkOpen && (
         <div className={styles.zenParkDropdown}>
-          <form onSubmit={handleParkDistraction} className={styles.zenParkForm}>
+          <form
+            onSubmit={(e) => {
+              handleParkDistraction(e);
+            }}
+            className={styles.zenParkForm}
+          >
             <input
               type="text"
               value={parkingLotInput}
               onChange={(e) => setParkingLotInput(e.target.value)}
-              placeholder="Park a distracting thought without losing focus... ↵"
+              placeholder="Write down the distracting thought and press Enter…"
               className={styles.zenParkInput}
               autoFocus
             />
             <button type="submit" className={styles.zenParkBtn}>
-              Park
+              Save
             </button>
           </form>
           {parkedNotice && (
-            <span className={styles.zenParkNotice}>Saved to Brain Dump!</span>
+            <span className={styles.zenParkNotice}>Saved to Brain Dump — back to flow.</span>
           )}
         </div>
       )}
@@ -1317,19 +1437,26 @@ export default function FocusPage() {
               </div>
 
               {/* Formal Digital Timer Display Card */}
-              <div className={styles.timerDisplayCard} data-tour="focus-timer">
+              <div className={`${styles.timerDisplayCard} ${isRunning ? styles.timerDisplayRunning : ''}`} data-tour="focus-timer">
                 <div className={styles.timerNumber}>
                   {mode === 'flow'
                     ? formatTimer(secondsElapsed)
                     : formatTimer(secondsRemaining)}
                 </div>
+                <div className={styles.zenTimerTrack} aria-hidden="true">
+                  <div
+                    className={styles.zenTimerFill}
+                    style={{ width: `${timerProgressPct}%` }}
+                  />
+                </div>
                 <div className={styles.timerMetaRow}>
+                  <span className={`${styles.zenTimerStatusDot} ${isRunning ? styles.zenTimerActiveDot : ''}`} />
                   <span className={styles.timerModeLabel}>
                     {mode === 'flow' ? 'FLOW' : mode.replace('_', ' ').toUpperCase()}
                   </span>
-                  <span className={styles.timerStatusDot}>•</span>
+                  <span className={styles.timerStatusDot}>·</span>
                   <span className={styles.timerStatusText}>
-                    {isRunning ? 'ACTIVE' : 'READY'}
+                    {isRunning ? 'ACTIVE' : secondsElapsed > 0 ? 'PAUSED' : 'READY'}
                   </span>
                 </div>
               </div>
@@ -1439,8 +1566,8 @@ export default function FocusPage() {
                 )}
               </div>
 
-              {/* One Next Action Spotlight + Optional Full Checklist */}
-              {!activeDoc && (
+              {/* One Next Action Spotlight + Optional Full Checklist (Hidden in Zen Mode when open session or on break) */}
+              {!activeDoc && (!isZenMode || (!isBreakMode && hasFocusStepsTarget)) && (
                 <div className={styles.subtasksBox}>
                   {activeTargetType === 'routine' && activeRoutineBlock ? (
                     (() => {
@@ -1706,38 +1833,31 @@ export default function FocusPage() {
                   </button>
                 ) : (
                   <button className={styles.btnStart} onClick={startTimer}>
-                    {secondsElapsed > 0 ? 'Resume' : 'Start Focus'}
+                    {secondsElapsed > 0 ? 'Resume' : isBreakMode ? 'Start Break' : 'Start Focus'}
                   </button>
                 )}
                 <button className={styles.btnReset} onClick={resetTimer}>
                   Reset
                 </button>
-                <button
-                  className={styles.btnFinish}
-                  onClick={() => setFinishModalOpen(true)}
-                >
-                  Finish
-                </button>
+                {!isBreakMode && (
+                  <button
+                    className={styles.btnFinish}
+                    onClick={() => setFinishModalOpen(true)}
+                  >
+                    Finish
+                  </button>
+                )}
               </div>
 
-              {/* Zen Mode Inline Distraction Parking Lot */}
               {isZenMode && (
-                <div className={styles.zenInlinePark}>
-                  <form onSubmit={handleParkDistraction} className={styles.zenInlineParkForm}>
-                    <input
-                      type="text"
-                      value={parkingLotInput}
-                      onChange={(e) => setParkingLotInput(e.target.value)}
-                      placeholder="Park a distracting thought... ↵"
-                      className={styles.zenInlineParkInput}
-                    />
-                    <button type="submit" className={styles.zenInlineParkBtn}>
-                      Park
-                    </button>
-                  </form>
-                  {parkedNotice && (
-                    <span className={styles.zenInlineParkNotice}>Saved to Brain Dump!</span>
-                  )}
+                <div className={styles.zenShortcutHint} aria-hidden="true">
+                  <span><kbd>Space</kbd> {isRunning ? 'Pause' : 'Start'}</span>
+                  <span>·</span>
+                  <span><kbd>P</kbd> Park thought</span>
+                  <span>·</span>
+                  <span><kbd>S</kbd> Sound</span>
+                  <span>·</span>
+                  <span><kbd>Esc</kbd> Exit</span>
                 </div>
               )}
             </div>
