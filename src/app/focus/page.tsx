@@ -1666,7 +1666,7 @@ export default function FocusPage() {
                                 }
                               }}
                             >
-                              {focusMakingEasier ? 'Breaking down…' : 'Make This Easier'}
+                              {focusMakingEasier ? 'Generating steps…' : 'Break Into Steps'}
                             </button>
                           )}
                         </div>
@@ -1743,7 +1743,7 @@ export default function FocusPage() {
                             }}
                           >
                             {liveActiveTask
-                              ? 'Feeling stuck? Click "Make This Easier" to break this into tiny starter steps.'
+                              ? 'Select "Break Into Steps" to divide this task into clear, actionable steps.'
                               : 'Choose a task above or start a calm open focus session.'}
                           </p>
                         )}

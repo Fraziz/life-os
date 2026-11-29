@@ -803,9 +803,9 @@ export default function TodayDashboardContent() {
                     className={styles.completeFocusBtn}
                     onClick={() => void handleMakePrimaryEasier(primaryTask)}
                     disabled={makingEasierBusy}
-                    title="Break this task into small, easy starter steps"
+                    title="Break this task into clear, actionable steps"
                   >
-                    {makingEasierBusy ? 'Breaking down…' : 'Make This Easier'}
+                    {makingEasierBusy ? 'Generating steps…' : 'Break Into Steps'}
                   </button>
                 )}
               </div>

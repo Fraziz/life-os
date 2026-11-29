@@ -28,7 +28,6 @@ import {
   ListTree,
   ExternalLink,
   GitFork,
-  Wand2,
   Layers,
   LayoutList,
   Archive,
@@ -774,10 +773,9 @@ export default function TasksPage() {
                   className={styles.makeEasierBtn}
                   onClick={() => void handleMakeTaskEasierInline(task)}
                   disabled={makingEasierId === task.id}
-                  title="Break this task into tiny, easy-to-start steps"
+                  title="Break this task into clear, actionable steps"
                 >
-                  <Wand2 size={11} />
-                  <span>{makingEasierId === task.id ? 'Breaking down…' : 'Make This Easier'}</span>
+                  <span>{makingEasierId === task.id ? 'Generating steps…' : 'Break Into Steps'}</span>
                 </button>
               )}
             </div>
@@ -1921,8 +1919,7 @@ export default function TasksPage() {
                     onClick={() => void handleSuggestStepsInModal()}
                     disabled={modalSuggestingBusy}
                   >
-                    <Wand2 size={11} />
-                    <span>{modalSuggestingBusy ? 'Suggesting…' : 'Suggest Small Steps'}</span>
+                    <span>{modalSuggestingBusy ? 'Suggesting…' : 'Suggest Steps'}</span>
                   </button>
                 </div>
                 <textarea

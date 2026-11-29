@@ -15,7 +15,6 @@ import {
   Layers,
   ChevronDown,
   ChevronRight,
-  Wand2,
   Play,
 } from 'lucide-react';
 import { useTasks } from '@/context/TaskContext';
@@ -461,11 +460,8 @@ export default function ResetPage() {
                     disabled={makingEasierBusy}
                     onClick={() => void handleGenerateTinySteps()}
                   >
-                    <Wand2 size={13} />
                     <span>
-                      {makingEasierBusy
-                        ? 'Breaking into small steps…'
-                        : 'Make This Easier (Auto-Suggest Steps)'}
+                      {makingEasierBusy ? 'Generating steps…' : 'Break Into Steps'}
                     </span>
                   </button>
                 </div>
