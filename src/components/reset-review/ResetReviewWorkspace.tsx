@@ -1,10 +1,8 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  ArrowLeft,
   ArrowRight,
   Check,
   ChevronDown,
@@ -556,8 +554,8 @@ export default function ResetReviewWorkspace({ initialMode }: ResetReviewWorkspa
   return (
     <div className={styles.page}>
       <div className={styles.shell}>
-        {/* ── Unified Minimalist Toolbar ── */}
-        <div className={styles.topBar}>
+        {/* ── Paired-Style View Switcher (Matches Goals / Calendar) ── */}
+        <nav className={styles.topBar} aria-label="Reset and Review views">
           <div className={styles.modeTabs} role="tablist" aria-label="Reset and Review modes">
             <button
               type="button"
@@ -588,18 +586,12 @@ export default function ResetReviewWorkspace({ initialMode }: ResetReviewWorkspa
             </button>
           </div>
 
-          <div className={styles.topBarRight}>
-            {statusNotice && (
-              <span className={styles.noticePill} role="status" aria-live="polite">
-                {statusNotice}
-              </span>
-            )}
-            <Link href="/" className={styles.backTodayBtn}>
-              <ArrowLeft size={13} />
-              <span>Today</span>
-            </Link>
-          </div>
-        </div>
+          {statusNotice && (
+            <span className={styles.noticePill} role="status" aria-live="polite">
+              {statusNotice}
+            </span>
+          )}
+        </nav>
 
         {/* =================================================================
             MODE 1: MENTAL RESET (1 Calm Step at a Time)
@@ -1010,9 +1002,6 @@ export default function ResetReviewWorkspace({ initialMode }: ResetReviewWorkspa
                     Back
                   </button>
                   <div className={styles.footerActionsRight}>
-                    <Link href="/" className={styles.btnSecondary}>
-                      Done for Now
-                    </Link>
                     <button
                       type="button"
                       className={styles.btnPrimary}

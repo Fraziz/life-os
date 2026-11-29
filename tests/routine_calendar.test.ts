@@ -171,3 +171,32 @@ test('computeRoutineStreak preserves yesterday streak while today is in progress
   });
   assert.equal(completedTodayStreak, 3);
 });
+
+test('AI Workspace Builder detects creation intent, parses actions, and generates custom routines, dreams, goals, and tasks', async () => {
+  const {
+    hasWorkspaceCreationIntent,
+    extractWorkspaceActionsFromReply,
+    buildFallbackCreationPlan,
+  } = await import('../src/utils/aiWorkspaceBuilder');
+
+  assert.equal(
+    hasWorkspaceCreationIntent('Create a daily routine where I wake up at 6am, study English, and code my game'),
+    true
+  );
+  assert.equal(hasWorkspaceCreationIntent('What should I focus on right now?'), false);
+
+  const generated = buildFallbackCreationPlan(
+    'Create a routine starting at 6:30 AM with workout, English practice, and game dev, plus my dream, goal, and starter tasks'
+  );
+  assert.ok(generated.plan.routineBlocks && generated.plan.routineBlocks.length >= 6);
+  assert.ok(generated.plan.routineBlocks[0].timeRange.startsWith('6:30'));
+  assert.ok(generated.plan.dreams && generated.plan.dreams.length === 1);
+  assert.ok(generated.plan.goals && generated.plan.goals.length === 1);
+  assert.ok(generated.plan.tasks && generated.plan.tasks.length >= 2);
+
+  const wrapped = `Here is your routine!\n<WORKSPACE_ACTIONS>${JSON.stringify(generated.plan)}</WORKSPACE_ACTIONS>`;
+  const extracted = extractWorkspaceActionsFromReply(wrapped);
+  assert.equal(extracted.cleanReply, 'Here is your routine!');
+  assert.equal(extracted.plan?.routineBlocks?.length, generated.plan.routineBlocks.length);
+});
+

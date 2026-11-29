@@ -20,6 +20,11 @@ import {
 import { playSuccessChime } from '@/utils/soundAndDopamine';
 import { useConfirm } from '@/context/ConfirmContext';
 import { useFocus } from '@/context/FocusContext';
+import { useSettings } from '@/context/SettingsContext';
+import { useDreams } from '@/context/DreamContext';
+import { useGoals } from '@/context/GoalContext';
+import { useTasks } from '@/context/TaskContext';
+import { generateWorkspacePlanFromPrompt } from '@/utils/aiWorkspaceBuilder';
 import {
   DEFAULT_DAILY_ROUTINE,
   ROUTINE_STORAGE_KEY,
@@ -38,6 +43,7 @@ import {
   ensureRoutineStartedAt,
   evaluateRoutineDayMark,
   computeRoutineStreak,
+  saveRoutineBlocksExternal,
   type RoutineBlock,
   type DailyProgressState,
   type RoutineHistoryMap,
@@ -115,6 +121,104 @@ export default function DailyRoutineChecklist() {
   const [formTitle, setFormTitle] = useState('');
   const [formSubLabel, setFormSubLabel] = useState('');
   const [formStepsText, setFormStepsText] = useState('');
+
+  // AI Routine & Workspace Builder Modal State
+  const { settings } = useSettings();
+  const { addDream } = useDreams();
+  const { addGoal } = useGoals();
+  const { addTask } = useTasks();
+  const [aiModalOpen, setAiModalOpen] = useState(false);
+  const [aiPromptText, setAiPromptText] = useState('');
+  const [aiIncludeExtras, setAiIncludeExtras] = useState(true);
+  const [aiBuilding, setAiBuilding] = useState(false);
+  const [aiBannerMsg, setAiBannerMsg] = useState<string | null>(null);
+
+  const handleBuildRoutineWithAI = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = aiPromptText.trim();
+    if (!trimmed || aiBuilding) return;
+    setAiBuilding(true);
+    try {
+      const { plan } = await generateWorkspacePlanFromPrompt(
+        trimmed,
+        settings.aiSettings,
+        { forceRoutine: true, includeDreamGoalTasks: aiIncludeExtras }
+      );
+
+      let createdDreamId: string | undefined;
+      if (aiIncludeExtras && Array.isArray(plan.dreams) && plan.dreams.length > 0) {
+        const d = plan.dreams[0];
+        const created = addDream({
+          title: d.title,
+          whyItMatters: d.whyItMatters,
+          description: d.description,
+          status: 'active',
+        });
+        createdDreamId = created.id;
+      }
+
+      let createdGoalId: string | undefined;
+      if (aiIncludeExtras && Array.isArray(plan.goals) && plan.goals.length > 0) {
+        const g = plan.goals[0];
+        const target90 = new Date(Date.now() + 90 * 86400000).toISOString().split('T')[0];
+        const created = addGoal({
+          title: g.title,
+          why: g.why,
+          description: g.description,
+          parentDreamId: createdDreamId,
+          horizon: g.horizon || '90-day',
+          priority: g.priority || 'high',
+          status: 'in-progress',
+          progress: 0,
+          targetDate: target90,
+        });
+        createdGoalId = created.id;
+      }
+
+      let addedTasks = 0;
+      if (aiIncludeExtras && Array.isArray(plan.tasks) && plan.tasks.length > 0) {
+        const todayStr = getTodayDateKey();
+        plan.tasks.forEach((t, idx) => {
+          addTask({
+            title: t.title,
+            description: t.description,
+            priority: t.priority || 'high',
+            status: 'todo',
+            estimatedDuration: t.estimatedDuration || 25,
+            dueDate: t.dueToday !== false ? todayStr : undefined,
+            goalId: createdGoalId,
+            tags: [],
+            subtasks: (t.subtasks || []).map((st, sIdx) => ({
+              id: `sub-ai-rt-${Date.now()}-${idx}-${sIdx}`,
+              title: st,
+              completed: false,
+            })),
+          });
+          addedTasks += 1;
+        });
+      }
+
+      if (Array.isArray(plan.routineBlocks) && plan.routineBlocks.length > 0) {
+        const saved = saveRoutineBlocksExternal(plan.routineBlocks, 'replace');
+        setBlocks(saved);
+        setSelectedDate(todayKey);
+      }
+
+      playSuccessChime();
+      setAiModalOpen(false);
+      setAiPromptText('');
+      const extrasNote =
+        addedTasks > 0 || createdDreamId || createdGoalId
+          ? ` + linked dream, goal & ${addedTasks} tasks`
+          : '';
+      setAiBannerMsg(
+        `Built ${plan.routineBlocks?.length || 0}-block custom routine${extrasNote}`
+      );
+      setTimeout(() => setAiBannerMsg(null), 4500);
+    } finally {
+      setAiBuilding(false);
+    }
+  };
 
   useEffect(() => {
     if (!moreMenuOpen) return;
@@ -598,6 +702,13 @@ export default function DailyRoutineChecklist() {
               <button
                 type="button"
                 className={styles.btnPrimaryLarge}
+                onClick={() => setAiModalOpen(true)}
+              >
+                <span>Build Routine with AI</span>
+              </button>
+              <button
+                type="button"
+                className={styles.btnGhostLarge}
                 onClick={handleAdoptStarterRoutine}
               >
                 <Check size={15} />
@@ -605,7 +716,7 @@ export default function DailyRoutineChecklist() {
               </button>
               <button type="button" className={styles.btnGhostLarge} onClick={openAddModal}>
                 <Plus size={15} />
-                <span>Create Custom Routine</span>
+                <span>Add Manually</span>
               </button>
             </div>
           </div>
@@ -715,6 +826,15 @@ export default function DailyRoutineChecklist() {
                       </div>
                     )}
                   </div>
+
+                  <button
+                    type="button"
+                    className={styles.btnGhost}
+                    onClick={() => setAiModalOpen(true)}
+                    title="Generate a personalized routine, dream, goal, and tasks with AI"
+                  >
+                    <span>Build with AI</span>
+                  </button>
 
                   <button type="button" className={styles.btnPrimary} onClick={openAddModal}>
                     <Plus size={14} />
@@ -1124,6 +1244,99 @@ export default function DailyRoutineChecklist() {
               </div>
             </form>
           </div>
+        </div>
+      )}
+
+      {/* ── AI Routine, Dream & Task Builder Modal ── */}
+      {aiModalOpen && (
+        <div className={styles.modalBackdrop} onClick={() => !aiBuilding && setAiModalOpen(false)}>
+          <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.modalHeader}>
+              <div>
+                <h2 className={styles.modalTitle}>Build Your Routine with AI</h2>
+                <p className={styles.aiModalSub}>
+                  Describe your wake-up time, priorities, study or work focus, and what you want to
+                  achieve. AI will build your full schedule—plus optional Dream, Goal, and Tasks.
+                </p>
+              </div>
+              <button
+                type="button"
+                className={styles.iconBtn}
+                onClick={() => !aiBuilding && setAiModalOpen(false)}
+                aria-label="Close"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <form className={styles.modalForm} onSubmit={handleBuildRoutineWithAI}>
+              <div className={styles.fieldGroup}>
+                <label className={styles.fieldLabel} htmlFor="ai-routine-prompt">
+                  What kind of routine &amp; plan do you want?
+                </label>
+                <textarea
+                  id="ai-routine-prompt"
+                  rows={4}
+                  className={styles.textarea}
+                  value={aiPromptText}
+                  onChange={(e) => setAiPromptText(e.target.value)}
+                  placeholder="e.g. I wake up at 6:30 AM. I want morning exercise, 1 hour of English practice, 3 hours building my indie game, afternoon study, and wind down by 9:30 PM."
+                  autoFocus
+                  required
+                />
+              </div>
+
+              <div className={styles.aiSampleChips}>
+                {[
+                  'Wake at 7 AM, workout, English study, deep project work, evening reading',
+                  'Build a routine + dream + tasks to launch my own indie game',
+                  'Calm ADHD-friendly student & creative schedule starting at 8 AM',
+                ].map((sample) => (
+                  <button
+                    key={sample}
+                    type="button"
+                    className={styles.aiSampleChip}
+                    onClick={() => setAiPromptText(sample)}
+                  >
+                    {sample}
+                  </button>
+                ))}
+              </div>
+
+              <label className={styles.aiCheckboxRow}>
+                <input
+                  type="checkbox"
+                  checked={aiIncludeExtras}
+                  onChange={(e) => setAiIncludeExtras(e.target.checked)}
+                />
+                <span>Also create matching Dream, 90-Day Goal, and starter Tasks</span>
+              </label>
+
+              <div className={styles.modalFooter}>
+                <button
+                  type="button"
+                  className={styles.btnGhost}
+                  disabled={aiBuilding}
+                  onClick={() => setAiModalOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className={styles.btnPrimary}
+                  disabled={!aiPromptText.trim() || aiBuilding}
+                >
+                  {aiBuilding ? 'Building Your Routine…' : 'Create Routine'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {aiBannerMsg && (
+        <div className="chatgptToast" role="status" aria-live="polite">
+          <span>{aiBannerMsg}</span>
         </div>
       )}
     </div>

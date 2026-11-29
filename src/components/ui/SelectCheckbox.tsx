@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { CheckSquare, Square } from 'lucide-react';
 import styles from './SelectCheckbox.module.css';
 
@@ -42,12 +42,30 @@ export default function SelectCheckbox({
   className = '',
   selectionMode = false,
 }: SelectCheckboxProps) {
+  const btnRef = useRef<HTMLButtonElement>(null);
   const isVisible = checked || selectionMode;
+
+  useEffect(() => {
+    if (!isVisible) return;
+    const el = btnRef.current;
+    if (!el) return;
+    const owner =
+      el.closest('[data-selectable-item="true"], article, tr, li') || el.parentElement;
+    if (owner) {
+      owner.setAttribute('data-selectable-owner', 'true');
+      return () => {
+        owner.removeAttribute('data-selectable-owner');
+      };
+    }
+  }, [isVisible]);
+
   if (!isVisible) return null;
 
   return (
     <button
+      ref={btnRef}
       type="button"
+      data-select-checkbox="true"
       className={`${styles.selectBtn} ${checked ? styles.checked : ''} ${className}`}
       onClick={(e) => {
         e.stopPropagation();
@@ -66,4 +84,3 @@ export default function SelectCheckbox({
     </button>
   );
 }
-

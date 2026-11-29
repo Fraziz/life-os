@@ -26,7 +26,6 @@ import styles from './page.module.css';
 import BulkActionBar from '@/components/ui/BulkActionBar';
 import SelectCheckbox, { shouldToggleSelectionOnCardClick } from '@/components/ui/SelectCheckbox';
 import MasonryGrid from '@/components/ui/MasonryGrid';
-import EntityFiles from '@/components/files/EntityFiles';
 import PageSkeleton from '@/components/ui/PageSkeleton';
 import PairedPageSwitcher from '@/components/layout/PairedPageSwitcher';
 import AutoLinkText from '@/components/ui/AutoLinkText';
@@ -370,6 +369,7 @@ export default function GoalsPage() {
           {!isSelectMode && selectedGoalIds.size === 0 ? (
             <button
               type="button"
+              data-selection-ui="true"
               className={styles.filterBtn}
               onClick={() => setIsSelectMode(true)}
               title="Select goals for bulk actions"
@@ -377,28 +377,21 @@ export default function GoalsPage() {
               Select
             </button>
           ) : (
-            <div className={styles.selectionControls}>
-              <button
-                type="button"
-                className={`${styles.filterBtn} ${selectedGoalIds.size > 0 ? styles.filterBtnActive : ''}`}
-                onClick={() => {
-                  if (selectedGoalIds.size === filteredGoals.length) handleDeselectAllGoals();
-                  else handleSelectAllGoals();
-                }}
-              >
-                {selectedGoalIds.size > 0 ? `${selectedGoalIds.size} Selected` : 'Select All'}
-              </button>
-              <button
-                type="button"
-                className={styles.filterBtn}
-                onClick={() => {
-                  setIsSelectMode(false);
+            <button
+              type="button"
+              data-selection-ui="true"
+              className={`${styles.filterBtn} ${selectedGoalIds.size > 0 ? styles.filterBtnActive : ''}`}
+              onClick={() => {
+                if (selectedGoalIds.size === filteredGoals.length && filteredGoals.length > 0) {
                   handleDeselectAllGoals();
-                }}
-              >
-                Done
-              </button>
-            </div>
+                  setIsSelectMode(false);
+                } else {
+                  handleSelectAllGoals();
+                }
+              }}
+            >
+              {selectedGoalIds.size > 0 ? `${selectedGoalIds.size} Selected` : 'Select All'}
+            </button>
           )}
         </div>
 
@@ -505,13 +498,6 @@ export default function GoalsPage() {
                   </div>
 
                   <div className={styles.cardActions}>
-                    <EntityFiles
-                      variant="icon"
-                      entityType="goal"
-                      entityId={goal.id}
-                      title={goal.title}
-                      className={styles.fileActionBtn}
-                    />
                     <button
                       type="button"
                       className={styles.actionBtn}
@@ -963,6 +949,7 @@ export default function GoalsPage() {
       <BulkActionBar
         selectedCount={selectedGoalIds.size}
         totalCount={filteredGoals.length}
+        isSelectMode={isSelectMode}
         itemLabel="goals"
         onSelectAll={handleSelectAllGoals}
         onDeselectAll={() => {

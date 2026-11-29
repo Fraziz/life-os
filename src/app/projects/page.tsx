@@ -1066,39 +1066,30 @@ export default function ProjectsPage() {
             {!isSelectMode && selectedProjectIds.size === 0 ? (
               <button
                 type="button"
+                data-selection-ui="true"
                 className={styles.filterPillBtn}
                 onClick={() => setIsSelectMode(true)}
                 title="Select projects to delete or organize"
               >
-                <CheckSquare size={12} />
                 <span>Select</span>
               </button>
             ) : (
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <button
-                  type="button"
-                  className={`${styles.filterPillBtn} ${selectedProjectIds.size > 0 ? styles.filterPillBtnActive : ''}`}
-                  onClick={() => {
-                    if (selectedProjectIds.size === filteredProjects.length) handleDeselectAllProjects();
-                    else handleSelectAllProjects();
-                  }}
-                  title="Select all projects for bulk actions"
-                >
-                  <CheckSquare size={12} />
-                  <span>{selectedProjectIds.size > 0 ? `${selectedProjectIds.size} Selected` : 'Select All'}</span>
-                </button>
-                <button
-                  type="button"
-                  className={styles.filterPillBtn}
-                  onClick={() => {
-                    setIsSelectMode(false);
+              <button
+                type="button"
+                data-selection-ui="true"
+                className={`${styles.filterPillBtn} ${selectedProjectIds.size > 0 ? styles.filterPillBtnActive : ''}`}
+                onClick={() => {
+                  if (selectedProjectIds.size === filteredProjects.length && filteredProjects.length > 0) {
                     handleDeselectAllProjects();
-                  }}
-                  title="Exit selection mode"
-                >
-                  <span>Done</span>
-                </button>
-              </div>
+                    setIsSelectMode(false);
+                  } else {
+                    handleSelectAllProjects();
+                  }
+                }}
+                title="Toggle select all projects (click outside to cancel)"
+              >
+                <span>{selectedProjectIds.size > 0 ? `${selectedProjectIds.size} Selected` : 'Select All'}</span>
+              </button>
             )}
           </div>
 
@@ -1405,6 +1396,7 @@ export default function ProjectsPage() {
       <BulkActionBar
         selectedCount={selectedProjectIds.size}
         totalCount={filteredProjects.length}
+        isSelectMode={isSelectMode}
         itemLabel="projects"
         onSelectAll={handleSelectAllProjects}
         onDeselectAll={() => {

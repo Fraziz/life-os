@@ -19,7 +19,6 @@ import styles from './page.module.css';
 import BulkActionBar from '@/components/ui/BulkActionBar';
 import SelectCheckbox, { shouldToggleSelectionOnCardClick } from '@/components/ui/SelectCheckbox';
 import MasonryGrid from '@/components/ui/MasonryGrid';
-import EntityFiles from '@/components/files/EntityFiles';
 import PageSkeleton from '@/components/ui/PageSkeleton';
 import PairedPageSwitcher from '@/components/layout/PairedPageSwitcher';
 import { playSuccessChime } from '@/utils/soundAndDopamine';
@@ -313,6 +312,7 @@ export default function DreamsPage() {
           {!isSelectMode && selectedDreamIds.size === 0 ? (
             <button
               type="button"
+              data-selection-ui="true"
               className={styles.filterBtn}
               onClick={() => setIsSelectMode(true)}
               title="Select dreams for bulk actions"
@@ -320,28 +320,21 @@ export default function DreamsPage() {
               Select
             </button>
           ) : (
-            <div className={styles.selectionControls}>
-              <button
-                type="button"
-                className={`${styles.filterBtn} ${selectedDreamIds.size > 0 ? styles.filterBtnActive : ''}`}
-                onClick={() => {
-                  if (selectedDreamIds.size === filteredDreams.length) handleDeselectAllDreams();
-                  else handleSelectAllDreams();
-                }}
-              >
-                {selectedDreamIds.size > 0 ? `${selectedDreamIds.size} Selected` : 'Select All'}
-              </button>
-              <button
-                type="button"
-                className={styles.filterBtn}
-                onClick={() => {
-                  setIsSelectMode(false);
+            <button
+              type="button"
+              data-selection-ui="true"
+              className={`${styles.filterBtn} ${selectedDreamIds.size > 0 ? styles.filterBtnActive : ''}`}
+              onClick={() => {
+                if (selectedDreamIds.size === filteredDreams.length && filteredDreams.length > 0) {
                   handleDeselectAllDreams();
-                }}
-              >
-                Done
-              </button>
-            </div>
+                  setIsSelectMode(false);
+                } else {
+                  handleSelectAllDreams();
+                }
+              }}
+            >
+              {selectedDreamIds.size > 0 ? `${selectedDreamIds.size} Selected` : 'Select All'}
+            </button>
           )}
         </div>
 
@@ -435,13 +428,6 @@ export default function DreamsPage() {
                     </div>
 
                     <div className={styles.cardActions}>
-                      <EntityFiles
-                        variant="icon"
-                        entityType="dream"
-                        entityId={d.id}
-                        title={d.title}
-                        className={styles.fileActionBtn}
-                      />
                       <button
                         type="button"
                         className={styles.actionBtn}
@@ -763,6 +749,7 @@ export default function DreamsPage() {
       <BulkActionBar
         selectedCount={selectedDreamIds.size}
         totalCount={filteredDreams.length}
+        isSelectMode={isSelectMode}
         itemLabel="dreams"
         onSelectAll={handleSelectAllDreams}
         onDeselectAll={() => {

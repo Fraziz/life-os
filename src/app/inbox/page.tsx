@@ -871,39 +871,30 @@ export default function InboxPage() {
           {!isSelectMode && selectedItemIds.size === 0 ? (
             <button
               type="button"
+              data-selection-ui="true"
               className={styles.tab}
               onClick={() => setIsSelectMode(true)}
               title="Select items to delete or organize"
             >
-              <CheckSquare size={13} style={{ marginRight: '5px', verticalAlign: '-1px' }} />
               Select
             </button>
           ) : (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <button
-                type="button"
-                className={`${styles.tab} ${selectedItemIds.size > 0 ? styles.activeTab : ''}`}
-                onClick={() => {
-                  if (selectedItemIds.size === currentList.length) handleDeselectAllItems();
-                  else handleSelectAllItems();
-                }}
-                title="Select all items for bulk delete/archive"
-              >
-                <CheckSquare size={13} style={{ marginRight: '5px', verticalAlign: '-1px' }} />
-                {selectedItemIds.size > 0 ? `${selectedItemIds.size} Selected` : 'Select All'}
-              </button>
-              <button
-                type="button"
-                className={styles.tab}
-                onClick={() => {
-                  setIsSelectMode(false);
+            <button
+              type="button"
+              data-selection-ui="true"
+              className={`${styles.tab} ${selectedItemIds.size > 0 ? styles.activeTab : ''}`}
+              onClick={() => {
+                if (selectedItemIds.size === currentList.length && currentList.length > 0) {
                   handleDeselectAllItems();
-                }}
-                title="Exit selection mode"
-              >
-                Done
-              </button>
-            </div>
+                  setIsSelectMode(false);
+                } else {
+                  handleSelectAllItems();
+                }
+              }}
+              title="Toggle select all items (click outside to cancel)"
+            >
+              {selectedItemIds.size > 0 ? `${selectedItemIds.size} Selected` : 'Select All'}
+            </button>
           )}
         </div>
 
@@ -2204,6 +2195,7 @@ export default function InboxPage() {
       <BulkActionBar
         selectedCount={selectedItemIds.size}
         totalCount={currentList.length}
+        isSelectMode={isSelectMode}
         itemLabel="ideas"
         onSelectAll={handleSelectAllItems}
         onDeselectAll={() => {

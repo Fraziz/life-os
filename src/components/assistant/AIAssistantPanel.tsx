@@ -1,14 +1,28 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { useSettings } from '@/context/SettingsContext';
 import { useTasks } from '@/context/TaskContext';
 import { useGoals } from '@/context/GoalContext';
+import { useDreams } from '@/context/DreamContext';
 import { useProjects } from '@/context/ProjectContext';
 import { useHabits } from '@/context/HabitContext';
 import { useKnowledge } from '@/context/KnowledgeContext';
 import { chatWithAssistant } from '@/utils/aiEngine';
 import type { ChatMessage } from '@/utils/aiEngine';
+import {
+  extractWorkspaceActionsFromReply,
+  hasPlanItems,
+  type WorkspaceCreationPlan,
+  type AppliedWorkspaceSummary,
+} from '@/utils/aiWorkspaceBuilder';
+import {
+  readSavedRoutineBlocks,
+  saveRoutineBlocksExternal,
+  restoreRoutineBlocksSnapshot,
+} from '@/utils/dailyRoutineReminder';
+import { playSuccessChime } from '@/utils/soundAndDopamine';
 import type { KnowledgeDocument } from '@/types';
 import {
   X,
@@ -31,12 +45,12 @@ import styles from './AIAssistantPanel.module.css';
 const CHAT_HISTORY_STORAGE_KEY = 'life_os_ai_chat_history_v1';
 
 const SUGGESTED_QUESTIONS = [
+  'Create a custom daily routine tailored to my goals',
+  'Turn a dream of mine into a routine, goal, and starter tasks',
   'What should I focus on right now?',
-  'Help me plan an optimized schedule for today',
-  'Summarize my active knowledge base notes',
-  'Break down my most important goal',
+  'Break down my most important goal into tasks',
   'Check my overdue tasks and potential blockers',
-  'How is my habit consistency this week?',
+  'Summarize my active knowledge base notes',
 ];
 
 interface AIAssistantPanelProps {
@@ -154,12 +168,134 @@ export default function AIAssistantPanel({
   anchorPos = null,
   standalone = false,
 }: AIAssistantPanelProps) {
+  const router = useRouter();
   const { settings } = useSettings();
-  const { tasks } = useTasks();
-  const { goals } = useGoals();
+  const { tasks, addTask, deleteTask } = useTasks();
+  const { goals, addGoal, deleteGoal } = useGoals();
+  const { addDream, deleteDream } = useDreams();
   const { activeProjects } = useProjects();
   const { habits } = useHabits();
   const { docs } = useKnowledge();
+
+  const todayLocalKey = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+      d.getDate()
+    ).padStart(2, '0')}`;
+  };
+
+  const applyCreationPlan = (plan: WorkspaceCreationPlan): AppliedWorkspaceSummary => {
+    const summary: AppliedWorkspaceSummary = {
+      routineCount: 0,
+      routineMode: plan.routineMode === 'append' ? 'append' : 'replace',
+      dreamTitles: [],
+      goalTitles: [],
+      taskTitles: [],
+      createdDreamIds: [],
+      createdGoalIds: [],
+      createdTaskIds: [],
+    };
+
+    let primaryDreamId: string | undefined;
+    if (Array.isArray(plan.dreams) && plan.dreams.length > 0) {
+      plan.dreams.forEach((d) => {
+        const created = addDream({
+          title: d.title,
+          whyItMatters: d.whyItMatters,
+          description: d.description,
+          status: 'active',
+        });
+        if (!primaryDreamId) primaryDreamId = created.id;
+        summary.dreamTitles.push(created.title);
+        summary.createdDreamIds.push(created.id);
+      });
+    }
+
+    let primaryGoalId: string | undefined;
+    if (Array.isArray(plan.goals) && plan.goals.length > 0) {
+      const target90 = new Date(Date.now() + 90 * 86400000).toISOString().split('T')[0];
+      plan.goals.forEach((g) => {
+        const created = addGoal({
+          title: g.title,
+          why: g.why,
+          description: g.description,
+          parentDreamId: primaryDreamId,
+          horizon: g.horizon || '90-day',
+          priority: g.priority || 'high',
+          status: 'in-progress',
+          progress: 0,
+          targetDate: target90,
+        });
+        if (!primaryGoalId) primaryGoalId = created.id;
+        summary.goalTitles.push(created.title);
+        summary.createdGoalIds.push(created.id);
+      });
+    }
+
+    if (Array.isArray(plan.tasks) && plan.tasks.length > 0) {
+      const todayKey = todayLocalKey();
+      plan.tasks.forEach((t, idx) => {
+        const subtasks = Array.isArray(t.subtasks)
+          ? t.subtasks.map((st, sIdx) => ({
+              id: `sub-ai-${Date.now()}-${idx}-${sIdx}`,
+              title: st,
+              completed: false,
+            }))
+          : [];
+        const created = addTask({
+          title: t.title,
+          description: t.description,
+          priority: t.priority || 'high',
+          status: 'todo',
+          estimatedDuration: t.estimatedDuration || 25,
+          dueDate: t.dueToday !== false ? todayKey : undefined,
+          goalId: primaryGoalId,
+          tags: [],
+          subtasks,
+        });
+        summary.taskTitles.push(created.title);
+        summary.createdTaskIds.push(created.id);
+      });
+    }
+
+    if (Array.isArray(plan.routineBlocks) && plan.routineBlocks.length > 0) {
+      summary.previousRoutineBlocks = readSavedRoutineBlocks();
+      saveRoutineBlocksExternal(plan.routineBlocks, summary.routineMode);
+      summary.routineCount = plan.routineBlocks.length;
+    }
+
+    playSuccessChime();
+    return summary;
+  };
+
+  const handleUndoCreation = (messageIndex: number) => {
+    setMessages((prev) =>
+      prev.map((m, idx) => {
+        if (idx !== messageIndex || !m.appliedSummary || m.appliedSummary.undone) return m;
+        const s = m.appliedSummary;
+        s.createdTaskIds.forEach((id) => deleteTask(id));
+        s.createdGoalIds.forEach((id) => deleteGoal(id));
+        s.createdDreamIds.forEach((id) => deleteDream(id));
+        if (s.routineCount > 0 && Array.isArray(s.previousRoutineBlocks)) {
+          restoreRoutineBlocksSnapshot(s.previousRoutineBlocks);
+        }
+        return {
+          ...m,
+          appliedSummary: { ...s, undone: true },
+        };
+      })
+    );
+  };
+
+  const navigateFromAssistant = (href: string) => {
+    if (standalone && typeof window !== 'undefined' && window.opener && !window.opener.closed) {
+      window.opener.location.href = href;
+      window.opener.focus();
+      return;
+    }
+    router.push(href);
+    if (!standalone) onClose();
+  };
 
   const [activeDocContext, setActiveDocContext] = useState<KnowledgeDocument | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
@@ -312,7 +448,7 @@ export default function AIAssistantPanel({
       setMessages([
         {
           role: 'assistant',
-          content: `Hello ${userName}. I have live context on your active tasks, goals, habits, projects, and knowledge base notes.\n\n${statusLine}`,
+          content: `Hello ${userName}. Describe any routine, tasks, goals, or dreams you want and I will create them directly in your workspace—or ask about your schedule and notes.\n\n${statusLine}`,
           timestamp: new Date().toISOString(),
         },
       ]);
@@ -344,7 +480,7 @@ export default function AIAssistantPanel({
     setIsThinking(true);
 
     try {
-      const reply = await chatWithAssistant(
+      const rawReply = await chatWithAssistant(
         trimmed,
         messages,
         {
@@ -358,9 +494,16 @@ export default function AIAssistantPanel({
         },
         aiSettings
       );
+      const { cleanReply, plan } = extractWorkspaceActionsFromReply(rawReply);
+      const appliedSummary = plan && hasPlanItems(plan) ? applyCreationPlan(plan) : undefined;
       setMessages([
         ...newHistory,
-        { role: 'assistant', content: reply, timestamp: new Date().toISOString() },
+        {
+          role: 'assistant',
+          content: cleanReply,
+          timestamp: new Date().toISOString(),
+          ...(appliedSummary ? { appliedSummary } : {}),
+        },
       ]);
     } catch {
       setMessages([
@@ -392,7 +535,7 @@ export default function AIAssistantPanel({
     setIsThinking(true);
 
     try {
-      const reply = await chatWithAssistant(
+      const rawReply = await chatWithAssistant(
         targetMsg.content,
         previousHistory,
         {
@@ -406,9 +549,16 @@ export default function AIAssistantPanel({
         },
         aiSettings
       );
+      const { cleanReply, plan } = extractWorkspaceActionsFromReply(rawReply);
+      const appliedSummary = plan && hasPlanItems(plan) ? applyCreationPlan(plan) : undefined;
       setMessages([
         ...newHistory,
-        { role: 'assistant', content: reply, timestamp: new Date().toISOString() },
+        {
+          role: 'assistant',
+          content: cleanReply,
+          timestamp: new Date().toISOString(),
+          ...(appliedSummary ? { appliedSummary } : {}),
+        },
       ]);
     } catch {
       setMessages([
@@ -440,7 +590,7 @@ export default function AIAssistantPanel({
     setIsThinking(true);
 
     try {
-      const reply = await chatWithAssistant(
+      const rawReply = await chatWithAssistant(
         userPromptMsg.content,
         previousHistory,
         {
@@ -454,9 +604,16 @@ export default function AIAssistantPanel({
         },
         aiSettings
       );
+      const { cleanReply, plan } = extractWorkspaceActionsFromReply(rawReply);
+      const appliedSummary = plan && hasPlanItems(plan) ? applyCreationPlan(plan) : undefined;
       setMessages([
         ...newHistory,
-        { role: 'assistant', content: reply, timestamp: new Date().toISOString() },
+        {
+          role: 'assistant',
+          content: cleanReply,
+          timestamp: new Date().toISOString(),
+          ...(appliedSummary ? { appliedSummary } : {}),
+        },
       ]);
     } catch {
       setMessages([
@@ -650,6 +807,103 @@ export default function AIAssistantPanel({
               >
                 {renderMessageContent(msg.content)}
 
+                {isAssistant && msg.appliedSummary && (
+                  <div className={styles.appliedReceiptCard}>
+                    <div className={styles.appliedReceiptHead}>
+                      <span className={styles.appliedReceiptTitle}>
+                        {msg.appliedSummary.undone ? 'Reverted Changes' : 'Created in Workspace'}
+                      </span>
+                      {!msg.appliedSummary.undone && (
+                        <button
+                          type="button"
+                          className={styles.appliedUndoBtn}
+                          onClick={() => handleUndoCreation(i)}
+                        >
+                          Undo
+                        </button>
+                      )}
+                    </div>
+
+                    {!msg.appliedSummary.undone && (
+                      <div className={styles.appliedItemsList}>
+                        {msg.appliedSummary.routineCount > 0 && (
+                          <div className={styles.appliedItemRow}>
+                            <span className={styles.appliedItemPill}>
+                              <span className={styles.appliedDotAmber} />
+                              <span className={styles.appliedKind}>Routine</span>
+                              <span>·</span>
+                              <strong>{msg.appliedSummary.routineCount} blocks</strong>
+                            </span>
+                            <button
+                              type="button"
+                              className={styles.appliedOpenBtn}
+                              onClick={() => navigateFromAssistant('/routine')}
+                            >
+                              Open Routine
+                            </button>
+                          </div>
+                        )}
+
+                        {msg.appliedSummary.dreamTitles.length > 0 && (
+                          <div className={styles.appliedItemRow}>
+                            <span className={styles.appliedItemPill}>
+                              <span className={styles.appliedDotPurple} />
+                              <span className={styles.appliedKind}>Dream</span>
+                              <span>·</span>
+                              <strong>{msg.appliedSummary.dreamTitles[0]}</strong>
+                            </span>
+                            <button
+                              type="button"
+                              className={styles.appliedOpenBtn}
+                              onClick={() => navigateFromAssistant('/dreams')}
+                            >
+                              Open Dreams
+                            </button>
+                          </div>
+                        )}
+
+                        {msg.appliedSummary.goalTitles.length > 0 && (
+                          <div className={styles.appliedItemRow}>
+                            <span className={styles.appliedItemPill}>
+                              <span className={styles.appliedDotAmber} />
+                              <span className={styles.appliedKind}>Goal</span>
+                              <span>·</span>
+                              <strong>{msg.appliedSummary.goalTitles[0]}</strong>
+                            </span>
+                            <button
+                              type="button"
+                              className={styles.appliedOpenBtn}
+                              onClick={() => navigateFromAssistant('/goals')}
+                            >
+                              Open Goals
+                            </button>
+                          </div>
+                        )}
+
+                        {msg.appliedSummary.taskTitles.length > 0 && (
+                          <div className={styles.appliedItemRow}>
+                            <span className={styles.appliedItemPill}>
+                              <span className={styles.appliedDotBlue} />
+                              <span className={styles.appliedKind}>Tasks</span>
+                              <span>·</span>
+                              <strong>
+                                {msg.appliedSummary.taskTitles.length} added
+                              </strong>
+                            </span>
+                            <button
+                              type="button"
+                              className={styles.appliedOpenBtn}
+                              onClick={() => navigateFromAssistant('/tasks')}
+                            >
+                              Open Tasks
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {isAssistant && i > 0 && (
                   <div className={styles.bubbleFooter}>
                     <span>
@@ -758,7 +1012,11 @@ export default function AIAssistantPanel({
           ref={inputRef}
           type="text"
           className={styles.input}
-          placeholder={isListening ? 'Listening to voice...' : 'Ask about tasks, schedule, goals, habits...'}
+          placeholder={
+            isListening
+              ? 'Listening to voice...'
+              : 'Describe a routine, task, goal, or dream to create...'
+          }
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}

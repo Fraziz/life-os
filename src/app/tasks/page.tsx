@@ -1223,42 +1223,33 @@ export default function TasksPage() {
             {!isSelectMode && selectedTaskIds.size === 0 ? (
               <button
                 type="button"
+                data-selection-ui="true"
                 className={styles.filterPillBtn}
                 onClick={() => setIsSelectMode(true)}
                 title="Select tasks to delete or mark completed"
                 aria-label="Enter selection mode"
               >
-                <CheckSquare size={12} />
                 <span>Select</span>
               </button>
             ) : (
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <button
-                  type="button"
-                  className={`${styles.filterPillBtn} ${selectedTaskIds.size > 0 ? styles.filterPillBtnActive : ''}`}
-                  onClick={() => {
-                    const visibleTasks = filteredTasks.filter((t) => mobileColFilter === 'all' || t.status === mobileColFilter);
-                    if (selectedTaskIds.size === visibleTasks.length) handleDeselectAllTasks();
-                    else handleSelectAllTasks();
-                  }}
-                  title="Select all visible tasks"
-                  aria-label="Select all tasks"
-                >
-                  <CheckSquare size={12} />
-                  <span>{selectedTaskIds.size > 0 ? `${selectedTaskIds.size} Selected` : 'Select All'}</span>
-                </button>
-                <button
-                  type="button"
-                  className={styles.filterPillBtn}
-                  onClick={() => {
-                    setIsSelectMode(false);
+              <button
+                type="button"
+                data-selection-ui="true"
+                className={`${styles.filterPillBtn} ${selectedTaskIds.size > 0 ? styles.filterPillBtnActive : ''}`}
+                onClick={() => {
+                  const visibleTasks = filteredTasks.filter((t) => mobileColFilter === 'all' || t.status === mobileColFilter);
+                  if (selectedTaskIds.size === visibleTasks.length && visibleTasks.length > 0) {
                     handleDeselectAllTasks();
-                  }}
-                  title="Exit selection mode"
-                >
-                  <span>Done</span>
-                </button>
-              </div>
+                    setIsSelectMode(false);
+                  } else {
+                    handleSelectAllTasks();
+                  }
+                }}
+                title="Toggle select all visible tasks (click outside to cancel)"
+                aria-label="Select all tasks"
+              >
+                <span>{selectedTaskIds.size > 0 ? `${selectedTaskIds.size} Selected` : 'Select All'}</span>
+              </button>
             )}
           </div>
 
@@ -1989,6 +1980,7 @@ export default function TasksPage() {
       <BulkActionBar
         selectedCount={selectedTaskIds.size}
         totalCount={filteredTasks.filter((t) => mobileColFilter === 'all' || t.status === mobileColFilter).length}
+        isSelectMode={isSelectMode}
         itemLabel="tasks"
         onSelectAll={handleSelectAllTasks}
         onDeselectAll={() => {

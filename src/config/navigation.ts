@@ -5,7 +5,7 @@ import type { NavSection } from '@/types';
  * Designed around cognitive clarity and low decision fatigue:
  *  1. Primary (always visible): Start, dump thoughts, manage tasks, focus.
  *  2. Life Management (collapsible, open by default): Calendar & Routines, Projects, Goals & Vision.
- *  3. More (collapsible, collapsed by default): Books & Lessons, Files, Reset & Review.
+ *  3. More (collapsible, collapsed by default): Books & Lessons, Reset & Review.
  */
 export const NAV_SECTIONS: NavSection[] = [
   {
@@ -86,13 +86,6 @@ export const NAV_SECTIONS: NavSection[] = [
         label: 'Books & Lessons',
         href: '/knowledge',
         icon: 'knowledge',
-        isAvailable: true,
-      },
-      {
-        id: 'files',
-        label: 'Files',
-        href: '/files',
-        icon: 'files',
         isAvailable: true,
       },
       {

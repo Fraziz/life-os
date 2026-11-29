@@ -712,3 +712,84 @@ export function useDailyRoutineReminder() {
     refresh,
   };
 }
+
+/**
+ * Reads saved routine blocks from localStorage safely.
+ */
+export function readSavedRoutineBlocks(): RoutineBlock[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(ROUTINE_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Persists externally generated routine blocks (e.g. from AI Assistant / AI Routine Builder),
+ * normalizing startMinute/endMinute and broadcasting live sync events across web & desktop.
+ */
+export function saveRoutineBlocksExternal(
+  incoming: Array<{
+    id?: string;
+    timeRange: string;
+    title: string;
+    subLabel?: string;
+    steps: string[];
+  }>,
+  mode: 'replace' | 'append' = 'replace'
+): RoutineBlock[] {
+  const existing = readSavedRoutineBlocks();
+  const baseTs = Date.now();
+  const normalized: RoutineBlock[] = incoming
+    .filter((b) => b && typeof b.title === 'string' && b.title.trim().length > 0)
+    .map((b, idx) => {
+      const timeRange = (b.timeRange || '8:00 – 9:00 AM').trim();
+      const parsedRange = parseMinutesRange(timeRange);
+      const cleanSteps = Array.isArray(b.steps)
+        ? b.steps.map((s) => String(s || '').trim()).filter(Boolean)
+        : [];
+      return {
+        id: b.id || `routine-ai-${baseTs}-${idx}`,
+        timeRange,
+        title: b.title.trim(),
+        ...(b.subLabel ? { subLabel: b.subLabel.trim() } : {}),
+        steps: cleanSteps.length > 0 ? cleanSteps : ['Focus on one clear step at a time'],
+        ...parsedRange,
+      };
+    });
+
+  const finalBlocks =
+    mode === 'append'
+      ? [...existing, ...normalized].sort(
+          (a, b) => (a.startMinute ?? 9999) - (b.startMinute ?? 9999)
+        )
+      : normalized;
+
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(ROUTINE_STORAGE_KEY, JSON.stringify(finalBlocks));
+      if (finalBlocks.length > 0) {
+        ensureRoutineStartedAt(finalBlocks.length, readRoutineHistory());
+      }
+    } catch {}
+    notifyDailyRoutineUpdated();
+  }
+
+  return finalBlocks;
+}
+
+/**
+ * Restores an exact RoutineBlock[] snapshot (used by AI Undo).
+ */
+export function restoreRoutineBlocksSnapshot(snapshot: RoutineBlock[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(ROUTINE_STORAGE_KEY, JSON.stringify(snapshot));
+  } catch {}
+  notifyDailyRoutineUpdated();
+}
+

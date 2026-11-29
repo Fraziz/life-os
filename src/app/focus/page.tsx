@@ -1425,14 +1425,45 @@ export default function FocusPage() {
               {/* Current Task / Target Details */}
               <div className={styles.currentTaskArea} data-tour="focus-task-select">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
-                  <span className={styles.taskTagPill}>
-                    {activeDoc
-                      ? isDocVideoLesson(activeDoc)
-                        ? 'VIDEO LESSON TARGET'
-                        : 'READING TARGET'
-                      : activeTargetType === 'routine' && activeRoutineBlock
-                      ? `ROUTINE · ${activeRoutineBlock.timeRange || 'TODAY'}`
-                      : 'CURRENT TARGET'}
+                  <span
+                    className={styles.taskTagPill}
+                    style={{ textTransform: 'none', letterSpacing: '-0.005em', fontWeight: 500, gap: '6px' }}
+                  >
+                    <span
+                      style={{
+                        width: '5.5px',
+                        height: '5.5px',
+                        borderRadius: '50%',
+                        background:
+                          activeTargetType === 'routine' && activeRoutineBlock
+                            ? '#f59e0b'
+                            : 'var(--color-accent)',
+                        flexShrink: 0,
+                      }}
+                    />
+                    {activeDoc ? (
+                      <>
+                        <span style={{ color: 'var(--color-text-muted)' }}>
+                          {isDocVideoLesson(activeDoc) ? 'Video' : 'Reading'}
+                        </span>
+                        <span style={{ color: 'var(--color-text-faint)' }}>·</span>
+                        <span style={{ fontWeight: 600 }}>Active target</span>
+                      </>
+                    ) : activeTargetType === 'routine' && activeRoutineBlock ? (
+                      <>
+                        <span style={{ color: 'var(--color-text-muted)' }}>Routine</span>
+                        <span style={{ color: 'var(--color-text-faint)' }}>·</span>
+                        <span style={{ fontWeight: 600 }}>
+                          {activeRoutineBlock.timeRange || 'Today'}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span style={{ color: 'var(--color-text-muted)' }}>Task</span>
+                        <span style={{ color: 'var(--color-text-faint)' }}>·</span>
+                        <span style={{ fontWeight: 600 }}>Current target</span>
+                      </>
+                    )}
                   </span>
                   <button
                     type="button"

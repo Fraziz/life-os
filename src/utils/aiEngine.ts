@@ -553,6 +553,7 @@ export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
   timestamp: string;
+  appliedSummary?: import('./aiWorkspaceBuilder').AppliedWorkspaceSummary;
 }
 
 // ── Feature 1: AI Brain Dump Batch Processor ─────────────────────────────
@@ -843,8 +844,17 @@ export async function chatWithAssistant(
 
   // Smart deterministic responses for common questions (no API key needed)
   const q = userMessage.toLowerCase();
+  const {
+    AI_CHAT_CREATION_INSTRUCTIONS,
+    hasWorkspaceCreationIntent,
+    buildFallbackCreationPlan,
+  } = await import('./aiWorkspaceBuilder');
 
   if (aiSettings?.enabled === false) {
+    if (hasWorkspaceCreationIntent(userMessage)) {
+      const fb = buildFallbackCreationPlan(userMessage);
+      return `${fb.reply}\n<WORKSPACE_ACTIONS>${JSON.stringify(fb.plan)}</WORKSPACE_ACTIONS>`;
+    }
     const todayStr = new Date().toISOString().split('T')[0];
     const activeTasks = tasks.filter(t => t.status !== 'done');
     const urgent = activeTasks.filter(t => t.priority === 'urgent');
@@ -948,6 +958,7 @@ Your Mission:
 5. If they need to create new tasks or break something down, suggest clean concrete action items.
 6. Keep tone supportive, sharp, focused, and free of fluff.
 7. Today's date is ${todayStr}.
+${AI_CHAT_CREATION_INSTRUCTIONS}
 
 Current User Sariling Mundo Data:
 ${JSON.stringify(contextSummary, null, 2)}`;
@@ -957,9 +968,21 @@ ${JSON.stringify(contextSummary, null, 2)}`;
       : userMessage;
 
     const { text } = await executeOptionalAICall(prompt, systemPrompt, aiSettings);
-    return text.trim() || 'I generated an empty response. Please try asking in a different way.';
+    const trimmedText = text.trim();
+    if (
+      hasWorkspaceCreationIntent(userMessage) &&
+      !trimmedText.includes('<WORKSPACE_ACTIONS>')
+    ) {
+      const fb = buildFallbackCreationPlan(userMessage);
+      return `${trimmedText || fb.reply}\n<WORKSPACE_ACTIONS>${JSON.stringify(fb.plan)}</WORKSPACE_ACTIONS>`;
+    }
+    return trimmedText || 'I generated an empty response. Please try asking in a different way.';
   } catch (err: unknown) {
     console.warn('AI chat error (fallback):', err);
+    if (hasWorkspaceCreationIntent(userMessage)) {
+      const fb = buildFallbackCreationPlan(userMessage);
+      return `${fb.reply}\n<WORKSPACE_ACTIONS>${JSON.stringify(fb.plan)}</WORKSPACE_ACTIONS>`;
+    }
     return `Unable to reach the AI service: ${err instanceof Error ? err.message : 'Service temporarily unavailable'}.`;
   }
 }

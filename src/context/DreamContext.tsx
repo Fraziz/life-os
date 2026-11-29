@@ -66,7 +66,7 @@ interface DreamContextType {
   dreams: Dream[];
   activeDreams: Dream[];
   achievedDreams: Dream[];
-  addDream: (dream: Omit<Dream, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  addDream: (dream: Omit<Dream, 'id' | 'createdAt' | 'updatedAt'>) => Dream;
   updateDream: (id: string, partial: Partial<Dream>) => void;
   updateDreamStatus: (id: string, status: DreamStatus) => void;
   deleteDream: (id: string) => void;
@@ -111,14 +111,23 @@ export function DreamProvider({ children }: { children: React.ReactNode }) {
   const activeDreams = dreams.filter((d) => d.status !== 'achieved' && d.status !== 'archived');
   const achievedDreams = dreams.filter((d) => d.status === 'achieved');
 
-  const addDream = (data: Omit<Dream, 'id' | 'createdAt' | 'updatedAt'>) => {
+  const addDream = (data: Omit<Dream, 'id' | 'createdAt' | 'updatedAt'>): Dream => {
     const newDream: Dream = {
       ...data,
       id: `dream-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
-    saveDreams([newDream, ...dreams]);
+    setDreams((prev) => {
+      const next = [newDream, ...prev];
+      try {
+        localStorage.setItem(DREAMS_STORAGE_KEY, JSON.stringify(next));
+      } catch (err) {
+        console.error('Failed to save Life OS dreams:', err);
+      }
+      return next;
+    });
+    return newDream;
   };
 
   const updateDream = (id: string, partial: Partial<Dream>) => {

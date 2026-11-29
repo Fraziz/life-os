@@ -534,7 +534,11 @@ export function FilesDrawer({
   );
 }
 
-export default function EntityFiles({ entityType, entityId, title, variant = 'strip', className }: EntityFilesProps) {
+export default function EntityFiles(_props: EntityFilesProps) {
+  return null;
+}
+
+function LegacyEntityFilesUnused({ entityType, entityId, title, variant = 'strip', className }: EntityFilesProps) {
   const { filesFor } = useAttachments();
   const [open, setOpen] = useState(false);
   const files = filesFor(entityType, entityId);

@@ -8,6 +8,7 @@ import styles from './BulkActionBar.module.css';
 export interface BulkActionBarProps {
   selectedCount: number;
   totalCount: number;
+  isSelectMode?: boolean;
   itemLabel?: string;
   onSelectAll: () => void;
   onDeselectAll: () => void;
@@ -21,6 +22,7 @@ export interface BulkActionBarProps {
 export default function BulkActionBar({
   selectedCount,
   totalCount,
+  isSelectMode = false,
   itemLabel = 'items',
   onSelectAll,
   onDeselectAll,
@@ -32,18 +34,39 @@ export default function BulkActionBar({
 }: BulkActionBarProps) {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
+  const isSelectionActive = Boolean(isSelectMode || selectedCount > 0);
 
-  // Keyboard shortcut: Escape clears selection
+  // Auto-cancel selection on Escape or clicking anywhere outside selectable items / controls
   useEffect(() => {
-    if (selectedCount === 0) return;
+    if (!isSelectionActive) return;
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !showDeleteConfirm && !showArchiveConfirm) {
         onDeselectAll();
       }
     };
+
+    const handlePointerDownOutside = (e: MouseEvent) => {
+      if (showDeleteConfirm || showArchiveConfirm) return;
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (
+        target.closest(
+          '[data-bulk-action-bar="true"], [data-selection-ui="true"], [data-select-checkbox="true"], [data-selectable-item="true"], [data-selectable-owner="true"], [role="dialog"], [role="alertdialog"]'
+        )
+      ) {
+        return;
+      }
+      onDeselectAll();
+    };
+
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedCount, onDeselectAll, showDeleteConfirm, showArchiveConfirm]);
+    document.addEventListener('mousedown', handlePointerDownOutside);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handlePointerDownOutside);
+    };
+  }, [isSelectionActive, onDeselectAll, showDeleteConfirm, showArchiveConfirm]);
 
   if (selectedCount === 0) return null;
 
@@ -51,7 +74,12 @@ export default function BulkActionBar({
 
   return (
     <>
-      <aside className={styles.barContainer} role="region" aria-label="Bulk actions">
+      <aside
+        className={styles.barContainer}
+        data-bulk-action-bar="true"
+        role="region"
+        aria-label="Bulk actions"
+      >
         <div className={styles.barContent}>
           {/* Left: Selection State & Select All Toggle */}
           <div className={styles.selectionInfo}>

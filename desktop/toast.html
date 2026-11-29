@@ -14,6 +14,7 @@
         --text-secondary: #475569;
         --text-muted: #64748b;
         --border-subtle: #e2e5ec;
+        --chip-bg: rgba(15, 23, 42, 0.045);
         --btn-primary-bg: #0d0f14;
         --btn-primary-fg: #ffffff;
         --badge-work-bg: #fffbeb;
@@ -36,6 +37,7 @@
         --text-secondary: #cbd5e1;
         --text-muted: #94a3b8;
         --border-subtle: rgba(255, 255, 255, 0.14);
+        --chip-bg: rgba(255, 255, 255, 0.055);
         --btn-primary-bg: #f8fafc;
         --btn-primary-fg: #0d0f14;
         --badge-work-bg: rgba(245, 158, 11, 0.16);
@@ -341,28 +343,57 @@
       .badge {
         display: inline-flex;
         align-items: center;
-        padding: 1.5px 6px;
+        gap: 5.5px;
+        height: 21px;
+        padding: 0 8.5px;
         border-radius: 999px;
-        font-size: 9.5px;
-        font-weight: 700;
-        letter-spacing: 0.045em;
-        text-transform: uppercase;
+        font-size: 10.6px;
+        font-weight: 550;
+        letter-spacing: -0.005em;
+        text-transform: none;
         white-space: nowrap;
-        background: var(--bg-well);
-        color: var(--text-secondary);
+        max-width: 100%;
+        overflow: hidden;
+        background: var(--chip-bg);
+        color: var(--text-main);
         border: 1px solid var(--border-subtle);
       }
 
-      .badge.work {
-        background: var(--badge-work-bg);
-        color: var(--badge-work-fg);
-        border-color: var(--badge-work-border);
+      .chipDot {
+        width: 5.5px;
+        height: 5.5px;
+        border-radius: 50%;
+        background: var(--text-muted);
+        flex-shrink: 0;
       }
 
-      .badge.urgent {
-        background: var(--badge-urgent-bg);
-        color: var(--badge-urgent-fg);
-        border-color: var(--badge-urgent-border);
+      .chipDot.work {
+        background: #f59e0b;
+        box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2);
+      }
+
+      .chipDot.urgent {
+        background: #ef4444;
+      }
+
+      .chipKind {
+        color: var(--text-muted);
+        font-weight: 500;
+        flex-shrink: 0;
+      }
+
+      .chipSep {
+        color: var(--text-muted);
+        opacity: 0.55;
+        flex-shrink: 0;
+      }
+
+      .chipVal {
+        color: var(--text-main);
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
 
       .closeBtn {
@@ -455,7 +486,7 @@
           </div>
           <div class="content">
             <div class="metaHeader">
-              <span id="toast-badge" class="badge work">WORK TIME</span>
+              <span id="toast-badge" class="badge"><span class="chipDot work" aria-hidden="true"></span><span class="chipKind">Routine</span><span class="chipSep">·</span><span class="chipVal">Active now</span></span>
               <button id="btn-close" type="button" class="closeBtn" title="Dismiss" aria-label="Dismiss">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M18 6 6 18" />
@@ -563,10 +594,53 @@
         activeAlertKey = payload.alertKey || null;
 
         badgeEl.className = 'badge';
-        if (payload.tone === 'urgent') badgeEl.classList.add('urgent');
-        else if (payload.tone === 'work') badgeEl.classList.add('work');
+        badgeEl.innerHTML = '';
+        const dotEl = document.createElement('span');
+        dotEl.className =
+          'chipDot' + (payload.tone === 'urgent' ? ' urgent' : payload.tone === 'work' ? ' work' : '');
+        badgeEl.appendChild(dotEl);
 
-        badgeEl.textContent = payload.badge || 'REMINDER';
+        const rawBadge = String(payload.badge || 'Reminder').trim();
+        const upBadge = rawBadge.toUpperCase();
+        let kindStr = '';
+        let valStr = '';
+        if (upBadge.startsWith('WORK · ') || upBadge.startsWith('WORK - ')) {
+          kindStr = 'Routine';
+          valStr = rawBadge.replace(/^WORK\s*[·-]\s*/i, '').toLowerCase();
+        } else if (upBadge === 'WORK TIME' || upBadge === 'ACTIVE BLOCK') {
+          kindStr = 'Routine';
+          valStr = 'Active now';
+        } else if (/^IN\s+\d+M$/i.test(upBadge)) {
+          kindStr = 'Routine';
+          valStr = rawBadge.toLowerCase();
+        } else if (rawBadge.includes('·')) {
+          const pts = rawBadge.split('·').map((s) => s.trim());
+          kindStr = pts[0].charAt(0).toUpperCase() + pts[0].slice(1).toLowerCase();
+          valStr = pts.slice(1).join(' · ');
+        } else {
+          valStr = rawBadge.charAt(0).toUpperCase() + rawBadge.slice(1).toLowerCase();
+        }
+
+        if (kindStr && valStr) {
+          const kSpan = document.createElement('span');
+          kSpan.className = 'chipKind';
+          kSpan.textContent = kindStr;
+          const sSpan = document.createElement('span');
+          sSpan.className = 'chipSep';
+          sSpan.textContent = '·';
+          const vSpan = document.createElement('span');
+          vSpan.className = 'chipVal';
+          vSpan.textContent = valStr;
+          badgeEl.appendChild(kSpan);
+          badgeEl.appendChild(sSpan);
+          badgeEl.appendChild(vSpan);
+        } else {
+          const vSpan = document.createElement('span');
+          vSpan.className = 'chipVal';
+          vSpan.textContent = valStr || kindStr || 'Reminder';
+          badgeEl.appendChild(vSpan);
+        }
+
         headlineEl.textContent = payload.headline || 'Focus item waiting';
         subEl.textContent = payload.sub || '';
 

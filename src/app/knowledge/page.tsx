@@ -4855,39 +4855,32 @@ export default function KnowledgePage() {
               {!isSelectMode && selectedDocIds.size === 0 ? (
                 <button
                   type="button"
+                  data-selection-ui="true"
                   className={styles.statusChip}
+                  style={{ whiteSpace: 'nowrap' }}
                   onClick={() => setIsSelectMode(true)}
                   title="Select books to delete or archive"
                 >
-                  <CheckSquare size={11} style={{ marginRight: '4px', verticalAlign: '-1px' }} />
                   Select
                 </button>
               ) : (
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                  <button
-                    type="button"
-                    className={`${styles.statusChip} ${selectedDocIds.size > 0 ? styles.statusChipActive : ''}`}
-                    onClick={() => {
-                      if (selectedDocIds.size === filteredDocs.length) handleDeselectAllDocs();
-                      else handleSelectAllDocs();
-                    }}
-                    title="Select all visible books for bulk actions"
-                  >
-                    <CheckSquare size={11} style={{ marginRight: '4px', verticalAlign: '-1px' }} />
-                    {selectedDocIds.size > 0 ? `${selectedDocIds.size} Selected` : 'Select All'}
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.statusChip}
-                    onClick={() => {
-                      setIsSelectMode(false);
+                <button
+                  type="button"
+                  data-selection-ui="true"
+                  className={`${styles.statusChip} ${selectedDocIds.size > 0 ? styles.statusChipActive : ''}`}
+                  style={{ whiteSpace: 'nowrap' }}
+                  onClick={() => {
+                    if (selectedDocIds.size === filteredDocs.length && filteredDocs.length > 0) {
                       handleDeselectAllDocs();
-                    }}
-                    title="Exit selection mode"
-                  >
-                    Done
-                  </button>
-                </div>
+                      setIsSelectMode(false);
+                    } else {
+                      handleSelectAllDocs();
+                    }
+                  }}
+                  title="Toggle select all visible books (click outside to cancel)"
+                >
+                  {selectedDocIds.size > 0 ? `${selectedDocIds.size} Selected` : 'Select All'}
+                </button>
               )}
             </div>
           </div>
@@ -4987,6 +4980,7 @@ export default function KnowledgePage() {
                 return (
                   <div
                     key={doc.id}
+                    data-selectable-item="true"
                     className={`${styles.docRow} ${isActive ? styles.docRowActive : ''}`}
                     onClick={(e) => {
                       const isSelectionActive = isSelectMode || selectedDocIds.size > 0;
@@ -6828,6 +6822,7 @@ export default function KnowledgePage() {
       <BulkActionBar
         selectedCount={selectedDocIds.size}
         totalCount={filteredDocs.length}
+        isSelectMode={isSelectMode}
         itemLabel="books"
         onSelectAll={handleSelectAllDocs}
         onDeselectAll={() => {
