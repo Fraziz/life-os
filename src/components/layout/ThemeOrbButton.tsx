@@ -64,17 +64,17 @@ export default function ThemeOrbButton({ size = 17, className }: ThemeOrbButtonP
   const openMenuAtButton = () => {
     if (!btnRef.current || typeof window === 'undefined') return;
     const rect = btnRef.current.getBoundingClientRect();
-    const menuWidth = 312;
-    const menuHeight = 360;
+    const menuWidth = Math.min(364, window.innerWidth - 20);
+    const menuHeight = Math.min(440, window.innerHeight - 32);
     const left = Math.max(
-      12,
-      Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 12)
+      10,
+      Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 10)
     );
     const spaceBelow = window.innerHeight - rect.bottom - 12;
     const top =
-      spaceBelow >= menuHeight || rect.top < menuHeight
+      spaceBelow >= menuHeight || rect.top < spaceBelow
         ? rect.bottom + 8
-        : Math.max(12, rect.top - menuHeight - 8);
+        : Math.max(10, rect.top - menuHeight - 8);
 
     setPopoverPos({ top, left });
     setCycleLabel(null);
@@ -244,11 +244,12 @@ export default function ThemeOrbButton({ size = 17, className }: ThemeOrbButtonP
               ))}
             </div>
 
-            {/* Curated Formal ADHD Color Palettes */}
+            {/* Curated Formal 60-30-10 Color Palettes */}
             <div className={styles.paletteList} role="listbox" aria-label="Color themes">
               {COLOR_THEMES.map((item) => {
                 const isSelected = (settings.colorTheme || 'slate') === item.id;
-                const surfHex = isResolvedDark ? item.darkSurface : item.lightSurface;
+                const bgHex = isResolvedDark ? item.darkBg : item.lightBg;
+                const secHex = isResolvedDark ? item.darkSecondary : item.lightSecondary;
                 const accHex = isResolvedDark ? item.darkAccent : item.lightAccent;
                 return (
                   <button
@@ -262,12 +263,11 @@ export default function ThemeOrbButton({ size = 17, className }: ThemeOrbButtonP
                     onClick={() => handleSelectPalette(item.id)}
                   >
                     <div className={styles.paletteItemLeft}>
-                      <span
-                        className={styles.dualSwatch}
-                        style={{
-                          background: `linear-gradient(135deg, ${surfHex} 50%, ${accHex} 50%)`,
-                        }}
-                      />
+                      <span className={styles.triSwatch} aria-hidden="true">
+                        <span style={{ backgroundColor: bgHex }} />
+                        <span style={{ backgroundColor: secHex }} />
+                        <span style={{ backgroundColor: accHex }} />
+                      </span>
                       <div className={styles.paletteTextCol}>
                         <span className={styles.paletteName}>{item.label}</span>
                         <span className={styles.paletteMood}>{item.mood}</span>

@@ -33,6 +33,12 @@ const alertCooldowns = new Map();
 let blinkPausedForCurrentWork = false;
 let blinkAcknowledgedKeys = new Set();
 const VALID_COLOR_THEMES = new Set([
+  'fawn',
+  'sorrel',
+  'pace',
+  'champagne',
+  'bordeaux',
+  'nord',
   'slate',
   'ocean',
   'sage',
@@ -738,7 +744,7 @@ async function readWorkspaceSnapshot() {
             ? 'dark'
             : 'light';
           const rawColorTheme = (settings && settings.colorTheme) || document.documentElement.getAttribute('data-color-theme') || 'slate';
-          const colorTheme = ['slate', 'ocean', 'sage', 'sand', 'indigo', 'teal', 'rose', 'plum', 'olive'].includes(rawColorTheme)
+          const colorTheme = ['fawn', 'sorrel', 'pace', 'champagne', 'bordeaux', 'nord', 'slate', 'ocean', 'sage', 'sand', 'indigo', 'teal', 'rose', 'plum', 'olive'].includes(rawColorTheme)
             ? rawColorTheme
             : 'slate';
 

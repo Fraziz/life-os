@@ -6,6 +6,98 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Sariling Mundo Quick Bubble</title>
   <style>
+    :root {
+      --edge-reminder-color: #f59e0b;
+      --edge-reminder-dim: rgba(245, 158, 11, 0.42);
+      --edge-reminder-border: rgba(254, 243, 199, 0.9);
+      --edge-reminder-glow: rgba(245, 158, 11, 0.85);
+    }
+
+    :root[data-color-theme='fawn'] {
+      --edge-reminder-color: #8ec5ff;
+      --edge-reminder-dim: rgba(142, 197, 255, 0.42);
+      --edge-reminder-border: rgba(224, 242, 254, 0.92);
+      --edge-reminder-glow: rgba(142, 197, 255, 0.88);
+    }
+    :root[data-color-theme='sorrel'] {
+      --edge-reminder-color: #e8412c;
+      --edge-reminder-dim: rgba(232, 65, 44, 0.42);
+      --edge-reminder-border: rgba(254, 226, 220, 0.92);
+      --edge-reminder-glow: rgba(232, 65, 44, 0.88);
+    }
+    :root[data-color-theme='pace'] {
+      --edge-reminder-color: #ffc93c;
+      --edge-reminder-dim: rgba(255, 201, 60, 0.42);
+      --edge-reminder-border: rgba(254, 249, 195, 0.92);
+      --edge-reminder-glow: rgba(255, 201, 60, 0.88);
+    }
+    :root[data-color-theme='champagne'] {
+      --edge-reminder-color: #d9ae6a;
+      --edge-reminder-dim: rgba(217, 174, 106, 0.42);
+      --edge-reminder-border: rgba(254, 243, 214, 0.9);
+      --edge-reminder-glow: rgba(217, 174, 106, 0.85);
+    }
+    :root[data-color-theme='bordeaux'] {
+      --edge-reminder-color: #e56b81;
+      --edge-reminder-dim: rgba(229, 107, 129, 0.42);
+      --edge-reminder-border: rgba(252, 231, 236, 0.9);
+      --edge-reminder-glow: rgba(229, 107, 129, 0.85);
+    }
+    :root[data-color-theme='nord'] {
+      --edge-reminder-color: #ee845a;
+      --edge-reminder-dim: rgba(238, 132, 90, 0.42);
+      --edge-reminder-border: rgba(255, 237, 228, 0.9);
+      --edge-reminder-glow: rgba(238, 132, 90, 0.85);
+    }
+    :root[data-color-theme='ocean'] {
+      --edge-reminder-color: #60a5fa;
+      --edge-reminder-dim: rgba(96, 165, 250, 0.42);
+      --edge-reminder-border: rgba(219, 234, 254, 0.9);
+      --edge-reminder-glow: rgba(96, 165, 250, 0.85);
+    }
+    :root[data-color-theme='sage'] {
+      --edge-reminder-color: #52b788;
+      --edge-reminder-dim: rgba(82, 183, 136, 0.42);
+      --edge-reminder-border: rgba(209, 250, 229, 0.9);
+      --edge-reminder-glow: rgba(82, 183, 136, 0.85);
+    }
+    :root[data-color-theme='sand'] {
+      --edge-reminder-color: #e09f5a;
+      --edge-reminder-dim: rgba(224, 159, 90, 0.42);
+      --edge-reminder-border: rgba(254, 243, 199, 0.9);
+      --edge-reminder-glow: rgba(224, 159, 90, 0.85);
+    }
+    :root[data-color-theme='indigo'] {
+      --edge-reminder-color: #818cf8;
+      --edge-reminder-dim: rgba(129, 140, 248, 0.42);
+      --edge-reminder-border: rgba(224, 231, 255, 0.9);
+      --edge-reminder-glow: rgba(129, 140, 248, 0.85);
+    }
+    :root[data-color-theme='teal'] {
+      --edge-reminder-color: #2dd4bf;
+      --edge-reminder-dim: rgba(45, 212, 191, 0.42);
+      --edge-reminder-border: rgba(204, 251, 241, 0.9);
+      --edge-reminder-glow: rgba(45, 212, 191, 0.85);
+    }
+    :root[data-color-theme='rose'] {
+      --edge-reminder-color: #f47296;
+      --edge-reminder-dim: rgba(244, 114, 150, 0.42);
+      --edge-reminder-border: rgba(252, 231, 243, 0.9);
+      --edge-reminder-glow: rgba(244, 114, 150, 0.85);
+    }
+    :root[data-color-theme='plum'] {
+      --edge-reminder-color: #b388ff;
+      --edge-reminder-dim: rgba(179, 136, 255, 0.42);
+      --edge-reminder-border: rgba(237, 233, 254, 0.9);
+      --edge-reminder-glow: rgba(179, 136, 255, 0.85);
+    }
+    :root[data-color-theme='olive'] {
+      --edge-reminder-color: #a3c962;
+      --edge-reminder-dim: rgba(163, 201, 98, 0.42);
+      --edge-reminder-border: rgba(236, 252, 203, 0.9);
+      --edge-reminder-glow: rgba(163, 201, 98, 0.85);
+    }
+
     * {
       box-sizing: border-box;
       user-select: none;
@@ -84,7 +176,7 @@
     }
 
     @keyframes pipBlinkWork {
-      0%, 100% { opacity: 1; transform: scale(1.15); box-shadow: 0 0 8px rgba(245, 158, 11, 0.9); }
+      0%, 100% { opacity: 1; transform: scale(1.15); box-shadow: 0 0 8px var(--edge-reminder-glow); }
       50% { opacity: 0.25; transform: scale(0.85); box-shadow: none; }
     }
 
@@ -94,7 +186,7 @@
     }
 
     .circleBubble.blinking .statusPip {
-      background: #f59e0b;
+      background: var(--edge-reminder-color);
       animation: pipBlinkWork 1.2s ease-in-out infinite;
     }
 
@@ -178,14 +270,14 @@
     @keyframes edgeBlinkWork {
       0%, 100% {
         opacity: 1;
-        background: #f59e0b;
-        border-color: rgba(254, 243, 199, 0.9);
-        box-shadow: 0 0 14px rgba(245, 158, 11, 0.85), 0 0 4px rgba(251, 191, 36, 0.95);
+        background: var(--edge-reminder-color);
+        border-color: var(--edge-reminder-border);
+        box-shadow: 0 0 14px var(--edge-reminder-glow), 0 0 4px var(--edge-reminder-glow);
       }
       50% {
         opacity: 0.24;
-        background: rgba(245, 158, 11, 0.42);
-        border-color: rgba(251, 191, 36, 0.35);
+        background: var(--edge-reminder-dim);
+        border-color: var(--edge-reminder-border);
         box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
       }
     }
@@ -372,7 +464,7 @@
     }
 
     .pillHandle.blinking .pillDot {
-      background: #f59e0b;
+      background: var(--edge-reminder-color);
       animation: pipBlinkWork 1.2s ease-in-out infinite;
     }
 

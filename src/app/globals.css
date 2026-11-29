@@ -187,82 +187,82 @@
    crisp metallic sheen, and synchronized dark and light palettes.
    ============================================================ */
 
-/* ── Theme 1: Pure White Canvas + Soft Tinted Bento Boxes (Light Mode - Default) ── */
+/* ── Theme 1: Architectural Stone Canvas + Elevated Paper Surfaces (Light Mode - Default) ── */
 :root,
 [data-theme='light'] {
-  --color-bg:             #ffffff;
-  --color-surface:        #f4f6fa;
-  --color-surface-2:      #e9edf4;
-  --color-surface-3:      #dde3ee;
-  --color-surface-hover:  #d3dbe8;
-  --color-control-bg:     #ffffff;
+  --color-bg:             #eceff4;
+  --color-surface:        #f7f9fc;
+  --color-surface-2:      #e3e8f0;
+  --color-surface-3:      #d6dee9;
+  --color-surface-hover:  #cbd4e1;
+  --color-control-bg:     #fbfdff;
 
-  --color-border:         #d5dce8;
-  --color-border-subtle:  #e3e8f0;
+  --color-border:         #cbd4e1;
+  --color-border-subtle:  #dce3ed;
   --color-border-focus:   #0f172a;
 
   --color-text:           #0f172a;
   --color-text-muted:     #475569;
-  --color-text-faint:     #7c899e;
+  --color-text-faint:     #768499;
   --color-text-inverse:   #ffffff;
 
   --color-accent:         #0f172a;
   --color-accent-light:   #1e293b;
-  --color-accent-dim:     rgba(15, 23, 42, 0.06);
-  --color-accent-glow:    rgba(15, 23, 42, 0.08);
+  --color-accent-dim:     rgba(15, 23, 42, 0.07);
+  --color-accent-glow:    rgba(15, 23, 42, 0.10);
   --color-accent-hover:   #1e293b;
 
-  --color-card-sheen:     rgba(255, 255, 255, 0.7);
-  --ambient-glow-color:   transparent;
+  --color-card-sheen:     rgba(255, 255, 255, 0.65);
+  --ambient-glow-color:   rgba(255, 255, 255, 0.45);
 
-  --color-badge-blue-bg:  #f1f5f9;
-  --color-badge-blue-txt: #334155;
-  --color-badge-purple-bg:#f1f5f9;
-  --color-badge-purple-txt:#334155;
-  --color-badge-green-bg: #f1f5f9;
-  --color-badge-green-txt:#0f172a;
-  --color-badge-amber-bg: #f1f5f9;
-  --color-badge-amber-txt:#334155;
+  --color-badge-blue-bg:  var(--color-surface-2);
+  --color-badge-blue-txt: var(--color-text-muted);
+  --color-badge-purple-bg:var(--color-surface-2);
+  --color-badge-purple-txt:var(--color-text-muted);
+  --color-badge-green-bg: var(--color-surface-2);
+  --color-badge-green-txt:var(--color-text);
+  --color-badge-amber-bg: var(--color-surface-2);
+  --color-badge-amber-txt:var(--color-text-muted);
 
   --color-success:        #059669;
-  --color-success-dim:    rgba(5, 150, 105, 0.08);
+  --color-success-dim:    rgba(5, 150, 105, 0.09);
   --color-warning:        #b45309;
-  --color-warning-dim:    rgba(180, 83, 9, 0.08);
+  --color-warning-dim:    rgba(180, 83, 9, 0.09);
   --color-danger:         #dc2626;
-  --color-danger-dim:     rgba(220, 38, 38, 0.08);
+  --color-danger-dim:     rgba(220, 38, 38, 0.09);
   --color-info:           #334155;
-  --color-info-dim:       rgba(51, 65, 85, 0.08);
+  --color-info-dim:       rgba(51, 65, 85, 0.09);
 
-  --color-lavender-card:  #ffffff;
-  --color-lavender-border:#e6ebf2;
-  --color-mint-card:      #ffffff;
-  --color-mint-border:    #e6ebf2;
-  --color-amber-card:     #ffffff;
-  --color-amber-border:   #e6ebf2;
-  --color-rose-card:      #ffffff;
-  --color-rose-border:    #e6ebf2;
-  --color-cyan-card:      #ffffff;
-  --color-cyan-border:    #e6ebf2;
+  --color-lavender-card:  var(--color-surface);
+  --color-lavender-border:var(--color-border-subtle);
+  --color-mint-card:      var(--color-surface);
+  --color-mint-border:    var(--color-border-subtle);
+  --color-amber-card:     var(--color-surface);
+  --color-amber-border:   var(--color-border-subtle);
+  --color-rose-card:      var(--color-surface);
+  --color-rose-border:    var(--color-border-subtle);
+  --color-cyan-card:      var(--color-surface);
+  --color-cyan-border:    var(--color-border-subtle);
 
-  --shadow-sm:            0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.04);
-  --shadow-md:            0 4px 16px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.04);
-  --shadow-lg:            0 12px 28px rgba(15, 23, 42, 0.09), 0 2px 6px rgba(15, 23, 42, 0.04);
-  --shadow-xl:            0 20px 42px rgba(15, 23, 42, 0.12);
+  --shadow-sm:            0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.035);
+  --shadow-md:            0 4px 16px rgba(15, 23, 42, 0.065), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --shadow-lg:            0 12px 28px rgba(15, 23, 42, 0.085), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --shadow-xl:            0 20px 42px rgba(15, 23, 42, 0.11);
   --shadow-glow:          0 0 16px rgba(15, 23, 42, 0.06);
   --shadow-glow-sm:       0 0 8px rgba(15, 23, 42, 0.04);
 
-  --color-pill-action-bg:     rgba(13, 15, 20, 0.05);
-  --color-pill-action-text:   #0d0f14;
-  --color-pill-action-border: rgba(13, 15, 20, 0.14);
-  --color-pill-action-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  --color-pill-action-bg:     rgba(15, 23, 42, 0.055);
+  --color-pill-action-text:   var(--color-text);
+  --color-pill-action-border: var(--color-border);
+  --color-pill-action-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 
-  --color-doitnow-accent:        #0d0f14;
-  --color-doitnow-accent-hover:  #272a36;
-  --color-doitnow-bg:            rgba(13, 15, 20, 0.04);
-  --color-doitnow-border:        rgba(13, 15, 20, 0.14);
-  --color-doitnow-border-hover:  rgba(13, 15, 20, 0.28);
-  --color-doitnow-text:          #0d0f14;
-  --color-doitnow-badge-bg:      rgba(13, 15, 20, 0.08);
+  --color-doitnow-accent:        var(--color-accent);
+  --color-doitnow-accent-hover:  var(--color-accent-hover);
+  --color-doitnow-bg:            var(--color-accent-dim);
+  --color-doitnow-border:        var(--color-border);
+  --color-doitnow-border-hover:  var(--color-accent);
+  --color-doitnow-text:          var(--color-text);
+  --color-doitnow-badge-bg:      var(--color-surface-2);
   --color-doitnow-glow:          transparent;
 }
 
@@ -354,26 +354,26 @@
 /*  OS light mode preference sync when no explicit data-theme is set  */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme='dark']) {
-    --color-bg:             #ffffff;
-    --color-surface:        #f4f6fa;
-    --color-surface-2:      #e9edf4;
-    --color-surface-3:      #dde3ee;
-    --color-surface-hover:  #d3dbe8;
-    --color-control-bg:     #ffffff;
-    --color-border:         #d5dce8;
-    --color-border-subtle:  #e3e8f0;
+    --color-bg:             #eceff4;
+    --color-surface:        #f7f9fc;
+    --color-surface-2:      #e3e8f0;
+    --color-surface-3:      #d6dee9;
+    --color-surface-hover:  #cbd4e1;
+    --color-control-bg:     #fbfdff;
+    --color-border:         #cbd4e1;
+    --color-border-subtle:  #dce3ed;
     --color-border-focus:   #0f172a;
     --color-text:           #0f172a;
     --color-text-muted:     #475569;
-    --color-text-faint:     #7c899e;
+    --color-text-faint:     #768499;
     --color-text-inverse:   #ffffff;
     --color-accent:         #0f172a;
     --color-accent-light:   #1e293b;
-    --color-accent-dim:     rgba(15, 23, 42, 0.06);
-    --color-accent-glow:    rgba(15, 23, 42, 0.08);
+    --color-accent-dim:     rgba(15, 23, 42, 0.07);
+    --color-accent-glow:    rgba(15, 23, 42, 0.10);
     --color-accent-hover:   #1e293b;
-    --color-card-sheen:     rgba(255, 255, 255, 0.7);
-    --ambient-glow-color:   transparent;
+    --color-card-sheen:     rgba(255, 255, 255, 0.65);
+    --ambient-glow-color:   rgba(255, 255, 255, 0.45);
   }
 }
 
@@ -687,7 +687,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 [data-theme='light'] .glass {
-  background: rgba(255, 255, 255, 0.90);
+  background: color-mix(in srgb, var(--color-surface) 90%, transparent);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--color-border);
@@ -852,22 +852,299 @@ textarea:focus-visible {
 
 
 /* ============================================================
-   EXECUTIVE ADHD-CALIBRATED COLOR PALETTES (LIGHT + DARK AUTO-ADAPT)
-   Light Mode: Pure crisp white background (#ffffff) while the
-   interior bento boxes/cards, borders, and accents change color!
-   Dark Mode: Deep neutral dark canvas while cards carry rich color!
+   EXECUTIVE 60-30-10 COLOR PALETTES (LIGHT + DARK AUTO-ADAPT)
+   Light Mode: Bespoke zero-glare architectural canvas (--color-bg)
+   paired with elevated warm/cool paper surfaces (--color-surface)
+   and crisp 10% focal accents.
+   Dark Mode: Deep rich canvas while cards carry atmospheric color.
    ============================================================ */
 
-/* ── 1. Nordic Ocean ── */
+/* ── 1. Fawn & Sky (Cream #F2E8DA · Espresso #3B2418 · Baby Blue #8EC5FF) ── */
+:root[data-theme='light'][data-color-theme='fawn'] {
+  --color-bg:             #f2e8da;
+  --color-surface:        #faf5ee;
+  --color-surface-2:      #ebe0cf;
+  --color-surface-3:      #dfd1bc;
+  --color-surface-hover:  #d5c4ac;
+  --color-control-bg:     #fdfaf5;
+  --color-border:         #d4c3ab;
+  --color-border-subtle:  #e3d5c1;
+  --color-border-focus:   #2f76b8;
+  --color-text:           #3b2418;
+  --color-text-muted:     #694b3b;
+  --color-text-faint:     #917464;
+  --color-text-inverse:   #faf5ee;
+  --color-accent:         #2f76b8;
+  --color-accent-light:   #8ec5ff;
+  --color-accent-dim:     rgba(142, 197, 255, 0.24);
+  --color-accent-glow:    rgba(142, 197, 255, 0.34);
+  --color-accent-hover:   #245f99;
+  --color-card-sheen:     rgba(255, 252, 247, 0.65);
+  --ambient-glow-color:   rgba(142, 197, 255, 0.14);
+}
+
+:root[data-theme='dark'][data-color-theme='fawn'] {
+  --color-bg:             #120c09;
+  --color-surface:        #241711;
+  --color-surface-2:      #301f17;
+  --color-surface-3:      #3d281e;
+  --color-surface-hover:  #4c3226;
+  --color-control-bg:     #301f17;
+  --color-border:         #4a3125;
+  --color-border-subtle:  #332119;
+  --color-border-focus:   #8ec5ff;
+  --color-text:           #f7efe6;
+  --color-text-muted:     #c7b2a3;
+  --color-text-faint:     #8c7465;
+  --color-text-inverse:   #1c110b;
+  --color-accent:         #8ec5ff;
+  --color-accent-light:   #b5daff;
+  --color-accent-dim:     rgba(142, 197, 255, 0.16);
+  --color-accent-glow:    rgba(142, 197, 255, 0.24);
+  --color-accent-hover:   #6bb2ff;
+  --ambient-glow-color:   rgba(142, 197, 255, 0.10);
+}
+
+/* ── 2. Sorrel & Terracotta (Off-White #F7F5EF · Sage #9CAF88 · Tomato Red #E8412C) ── */
+:root[data-theme='light'][data-color-theme='sorrel'] {
+  --color-bg:             #eff2ea;
+  --color-surface:        #f7f5ef;
+  --color-surface-2:      #e1e7d8;
+  --color-surface-3:      #d2dcc6;
+  --color-surface-hover:  #c5d2b7;
+  --color-control-bg:     #fbfaf6;
+  --color-border:         #c3cfb5;
+  --color-border-subtle:  #d7e0cc;
+  --color-border-focus:   #d93824;
+  --color-text:           #1f281b;
+  --color-text-muted:     #4c5b46;
+  --color-text-faint:     #76876f;
+  --color-text-inverse:   #f7f5ef;
+  --color-accent:         #d93824;
+  --color-accent-light:   #e8412c;
+  --color-accent-dim:     rgba(232, 65, 44, 0.11);
+  --color-accent-glow:    rgba(232, 65, 44, 0.18);
+  --color-accent-hover:   #b82c1b;
+  --color-card-sheen:     rgba(255, 255, 252, 0.65);
+  --ambient-glow-color:   rgba(156, 175, 136, 0.18);
+}
+
+:root[data-theme='dark'][data-color-theme='sorrel'] {
+  --color-bg:             #0b0e0a;
+  --color-surface:        #192117;
+  --color-surface-2:      #222d1f;
+  --color-surface-3:      #2c3a28;
+  --color-surface-hover:  #374832;
+  --color-control-bg:     #222d1f;
+  --color-border:         #344530;
+  --color-border-subtle:  #243021;
+  --color-border-focus:   #f05642;
+  --color-text:           #f7f5ef;
+  --color-text-muted:     #b2c0a8;
+  --color-text-faint:     #77876d;
+  --color-text-inverse:   #140d0b;
+  --color-accent:         #f05642;
+  --color-accent-light:   #ff7663;
+  --color-accent-dim:     rgba(240, 86, 66, 0.16);
+  --color-accent-glow:    rgba(240, 86, 66, 0.24);
+  --color-accent-hover:   #e8412c;
+  --ambient-glow-color:   rgba(156, 175, 136, 0.09);
+}
+
+/* ── 3. Pace & Chronometer (Graphite #2B2D31 · Silver #D9DADC · Yellow #FFC93C) ── */
+:root[data-theme='light'][data-color-theme='pace'] {
+  --color-bg:             #e4e6ea;
+  --color-surface:        #f3f4f6;
+  --color-surface-2:      #dadce0;
+  --color-surface-3:      #ccced4;
+  --color-surface-hover:  #c2c5cc;
+  --color-control-bg:     #f9fafb;
+  --color-border:         #c3c6ce;
+  --color-border-subtle:  #d3d5dc;
+  --color-border-focus:   #b07800;
+  --color-text:           #1e2024;
+  --color-text-muted:     #4c5059;
+  --color-text-faint:     #767b86;
+  --color-text-inverse:   #ffffff;
+  --color-accent:         #a87200;
+  --color-accent-light:   #ffc93c;
+  --color-accent-dim:     rgba(255, 201, 60, 0.22);
+  --color-accent-glow:    rgba(255, 201, 60, 0.30);
+  --color-accent-hover:   #8c5e00;
+  --color-card-sheen:     rgba(255, 255, 255, 0.70);
+  --ambient-glow-color:   rgba(255, 201, 60, 0.10);
+}
+
+:root[data-theme='dark'][data-color-theme='pace'] {
+  --color-bg:             #16171a;
+  --color-surface:        #232529;
+  --color-surface-2:      #2b2d31;
+  --color-surface-3:      #35383e;
+  --color-surface-hover:  #40444b;
+  --color-control-bg:     #2b2d31;
+  --color-border:         #3b3e45;
+  --color-border-subtle:  #2d3036;
+  --color-border-focus:   #ffc93c;
+  --color-text:           #f4f5f6;
+  --color-text-muted:     #a8abb3;
+  --color-text-faint:     #70747e;
+  --color-text-inverse:   #16171a;
+  --color-accent:         #ffc93c;
+  --color-accent-light:   #ffd970;
+  --color-accent-dim:     rgba(255, 201, 60, 0.16);
+  --color-accent-glow:    rgba(255, 201, 60, 0.24);
+  --color-accent-hover:   #f2b924;
+  --ambient-glow-color:   rgba(255, 201, 60, 0.08);
+}
+
+/* ── 4. Travertine & Bronze (Roman Limestone · Umber · Aged Brass) ── */
+:root[data-theme='light'][data-color-theme='champagne'] {
+  --color-bg:             #ede7dd;
+  --color-surface:        #f8f5ef;
+  --color-surface-2:      #e2dacd;
+  --color-surface-3:      #d5cbb9;
+  --color-surface-hover:  #c9bda8;
+  --color-control-bg:     #fcfaf6;
+  --color-border:         #cec3af;
+  --color-border-subtle:  #dfd6c7;
+  --color-border-focus:   #9a6b32;
+  --color-text:           #211e1a;
+  --color-text-muted:     #595247;
+  --color-text-faint:     #877f72;
+  --color-text-inverse:   #f8f5ef;
+  --color-accent:         #9a6b32;
+  --color-accent-light:   #b58243;
+  --color-accent-dim:     rgba(154, 107, 50, 0.11);
+  --color-accent-glow:    rgba(154, 107, 50, 0.18);
+  --color-accent-hover:   #7d5526;
+  --color-card-sheen:     rgba(255, 253, 248, 0.65);
+  --ambient-glow-color:   rgba(154, 107, 50, 0.08);
+}
+
+:root[data-theme='dark'][data-color-theme='champagne'] {
+  --color-bg:             #0c0b09;
+  --color-surface:        #1c1915;
+  --color-surface-2:      #26221c;
+  --color-surface-3:      #322d25;
+  --color-surface-hover:  #3f392f;
+  --color-control-bg:     #26221c;
+  --color-border:         #3d372d;
+  --color-border-subtle:  #29251e;
+  --color-border-focus:   #d9ae6a;
+  --color-text:           #f7f4ee;
+  --color-text-muted:     #bdb5a6;
+  --color-text-faint:     #827a6c;
+  --color-text-inverse:   #17140f;
+  --color-accent:         #d9ae6a;
+  --color-accent-light:   #e8c489;
+  --color-accent-dim:     rgba(217, 174, 106, 0.16);
+  --color-accent-glow:    rgba(217, 174, 106, 0.24);
+  --color-accent-hover:   #c79a52;
+  --ambient-glow-color:   rgba(217, 174, 106, 0.09);
+}
+
+/* ── 5. Cashmere & Bordeaux (Warm Cashmere · Oxblood Ink · Claret Wine) ── */
+:root[data-theme='light'][data-color-theme='bordeaux'] {
+  --color-bg:             #efeae4;
+  --color-surface:        #f9f6f2;
+  --color-surface-2:      #e5ddd4;
+  --color-surface-3:      #d8cec2;
+  --color-surface-hover:  #ccc0b2;
+  --color-control-bg:     #fcfaf8;
+  --color-border:         #d2c6b8;
+  --color-border-subtle:  #e1d8ce;
+  --color-border-focus:   #8e2438;
+  --color-text:           #26181b;
+  --color-text-muted:     #5e4b4f;
+  --color-text-faint:     #8c777b;
+  --color-text-inverse:   #f9f6f2;
+  --color-accent:         #8e2438;
+  --color-accent-light:   #ab3148;
+  --color-accent-dim:     rgba(142, 36, 56, 0.10);
+  --color-accent-glow:    rgba(142, 36, 56, 0.16);
+  --color-accent-hover:   #701a2a;
+  --color-card-sheen:     rgba(255, 252, 249, 0.65);
+  --ambient-glow-color:   rgba(142, 36, 56, 0.07);
+}
+
+:root[data-theme='dark'][data-color-theme='bordeaux'] {
+  --color-bg:             #0e090b;
+  --color-surface:        #211317;
+  --color-surface-2:      #2c1a20;
+  --color-surface-3:      #392229;
+  --color-surface-hover:  #472b34;
+  --color-control-bg:     #2c1a20;
+  --color-border:         #462a33;
+  --color-border-subtle:  #301c22;
+  --color-border-focus:   #e56b81;
+  --color-text:           #f8f2f3;
+  --color-text-muted:     #c4acb1;
+  --color-text-faint:     #8a7076;
+  --color-text-inverse:   #1a0c10;
+  --color-accent:         #e56b81;
+  --color-accent-light:   #f28da0;
+  --color-accent-dim:     rgba(229, 107, 129, 0.16);
+  --color-accent-glow:    rgba(229, 107, 129, 0.24);
+  --color-accent-hover:   #d4536a;
+  --ambient-glow-color:   rgba(229, 107, 129, 0.09);
+}
+
+/* ── 6. Fjord & Copper (Nordic Mist · Maritime Navy · Burnt Sienna) ── */
+:root[data-theme='light'][data-color-theme='nord'] {
+  --color-bg:             #e7edf2;
+  --color-surface:        #f4f7fa;
+  --color-surface-2:      #dae3eb;
+  --color-surface-3:      #cbd7e2;
+  --color-surface-hover:  #bccbd9;
+  --color-control-bg:     #f9fbfd;
+  --color-border:         #c2d0dd;
+  --color-border-subtle:  #d4e0ea;
+  --color-border-focus:   #c85a32;
+  --color-text:           #16222d;
+  --color-text-muted:     #455869;
+  --color-text-faint:     #738799;
+  --color-text-inverse:   #ffffff;
+  --color-accent:         #c85a32;
+  --color-accent-light:   #de6c43;
+  --color-accent-dim:     rgba(200, 90, 50, 0.11);
+  --color-accent-glow:    rgba(200, 90, 50, 0.18);
+  --color-accent-hover:   #a84724;
+  --color-card-sheen:     rgba(255, 255, 255, 0.65);
+  --ambient-glow-color:   rgba(200, 90, 50, 0.07);
+}
+
+:root[data-theme='dark'][data-color-theme='nord'] {
+  --color-bg:             #080d12;
+  --color-surface:        #131e29;
+  --color-surface-2:      #1b2938;
+  --color-surface-3:      #243648;
+  --color-surface-hover:  #2d4359;
+  --color-control-bg:     #1b2938;
+  --color-border:         #2c4157;
+  --color-border-subtle:  #1e2e3e;
+  --color-border-focus:   #ee845a;
+  --color-text:           #f0f5f9;
+  --color-text-muted:     #9fb2c4;
+  --color-text-faint:     #667b8f;
+  --color-text-inverse:   #140c08;
+  --color-accent:         #ee845a;
+  --color-accent-light:   #f7a281;
+  --color-accent-dim:     rgba(238, 132, 90, 0.16);
+  --color-accent-glow:    rgba(238, 132, 90, 0.24);
+  --color-accent-hover:   #dc6d42;
+  --ambient-glow-color:   rgba(238, 132, 90, 0.09);
+}
+
+/* ── 7. Nordic Ocean ── */
 :root[data-theme='light'][data-color-theme='ocean'] {
-  --color-bg:             #ffffff;
-  --color-surface:        #e6f1fc;
-  --color-surface-2:      #d5e7f9;
-  --color-surface-3:      #c3dcf5;
-  --color-surface-hover:  #b3d2f0;
-  --color-control-bg:     #ffffff;
-  --color-border:         #bdd7f2;
-  --color-border-subtle:  #cfe3f8;
+  --color-bg:             #e4effa;
+  --color-surface:        #f3f8fe;
+  --color-surface-2:      #d6e6f7;
+  --color-surface-3:      #c4daf2;
+  --color-surface-hover:  #b3ceec;
+  --color-control-bg:     #f9fcff;
+  --color-border:         #bcd5ef;
+  --color-border-subtle:  #cee1f6;
   --color-border-focus:   #1d4ed8;
   --color-text:           #0b1d33;
   --color-text-muted:     #3b5575;
@@ -878,8 +1155,8 @@ textarea:focus-visible {
   --color-accent-dim:     rgba(29, 78, 216, 0.10);
   --color-accent-glow:    rgba(29, 78, 216, 0.16);
   --color-accent-hover:   #1e40af;
-  --color-card-sheen:     rgba(255, 255, 255, 0.6);
-  --ambient-glow-color:   transparent;
+  --color-card-sheen:     rgba(255, 255, 255, 0.65);
+  --ambient-glow-color:   rgba(37, 99, 235, 0.06);
 }
 
 :root[data-theme='dark'][data-color-theme='ocean'] {
@@ -904,16 +1181,16 @@ textarea:focus-visible {
   --ambient-glow-color:   rgba(59, 130, 246, 0.10);
 }
 
-/* ── 2. Botanical Sage ── */
+/* ── 8. Botanical Sage ── */
 :root[data-theme='light'][data-color-theme='sage'] {
-  --color-bg:             #ffffff;
-  --color-surface:        #e6f5ec;
-  --color-surface-2:      #d4ecde;
-  --color-surface-3:      #c1e2cf;
-  --color-surface-hover:  #b0d8c1;
-  --color-control-bg:     #ffffff;
-  --color-border:         #badcc8;
-  --color-border-subtle:  #cde8d8;
+  --color-bg:             #e4f0e8;
+  --color-surface:        #f3f9f5;
+  --color-surface-2:      #d5e7dc;
+  --color-surface-3:      #c3dccd;
+  --color-surface-hover:  #b1d1be;
+  --color-control-bg:     #f9fcfa;
+  --color-border:         #bad9c6;
+  --color-border-subtle:  #cde5d6;
   --color-border-focus:   #1b6b4a;
   --color-text:           #0d241a;
   --color-text-muted:     #3b5c4c;
@@ -924,8 +1201,8 @@ textarea:focus-visible {
   --color-accent-dim:     rgba(27, 107, 74, 0.10);
   --color-accent-glow:    rgba(27, 107, 74, 0.16);
   --color-accent-hover:   #145339;
-  --color-card-sheen:     rgba(255, 255, 255, 0.6);
-  --ambient-glow-color:   transparent;
+  --color-card-sheen:     rgba(255, 255, 255, 0.65);
+  --ambient-glow-color:   rgba(27, 107, 74, 0.06);
 }
 
 :root[data-theme='dark'][data-color-theme='sage'] {
@@ -950,16 +1227,16 @@ textarea:focus-visible {
   --ambient-glow-color:   rgba(82, 183, 136, 0.10);
 }
 
-/* ── 3. Warm Espresso & Sand (Zero Glare) ── */
+/* ── 9. Warm Espresso & Sand (Zero Glare) ── */
 :root[data-theme='light'][data-color-theme='sand'] {
-  --color-bg:             #ffffff;
-  --color-surface:        #f6ede1;
-  --color-surface-2:      #ece0cf;
-  --color-surface-3:      #dfd0bb;
-  --color-surface-hover:  #d3c1a8;
-  --color-control-bg:     #ffffff;
-  --color-border:         #dac9b2;
-  --color-border-subtle:  #e8dac7;
+  --color-bg:             #efe5d6;
+  --color-surface:        #faf5ed;
+  --color-surface-2:      #e5d7c3;
+  --color-surface-3:      #d8c6ad;
+  --color-surface-hover:  #ccb79a;
+  --color-control-bg:     #fdfbf7;
+  --color-border:         #d4c2a8;
+  --color-border-subtle:  #e3d5c0;
   --color-border-focus:   #8c4a19;
   --color-text:           #24180e;
   --color-text-muted:     #5e4a38;
@@ -970,8 +1247,8 @@ textarea:focus-visible {
   --color-accent-dim:     rgba(140, 74, 25, 0.10);
   --color-accent-glow:    rgba(140, 74, 25, 0.16);
   --color-accent-hover:   #6e3912;
-  --color-card-sheen:     rgba(255, 255, 255, 0.6);
-  --ambient-glow-color:   transparent;
+  --color-card-sheen:     rgba(255, 255, 255, 0.65);
+  --ambient-glow-color:   rgba(140, 74, 25, 0.06);
 }
 
 :root[data-theme='dark'][data-color-theme='sand'] {
@@ -996,16 +1273,16 @@ textarea:focus-visible {
   --ambient-glow-color:   rgba(224, 159, 90, 0.10);
 }
 
-/* ── 4. Royal Iris (Indigo) ── */
+/* ── 10. Royal Iris (Indigo) ── */
 :root[data-theme='light'][data-color-theme='indigo'] {
-  --color-bg:             #ffffff;
-  --color-surface:        #eceafd;
-  --color-surface-2:      #dedbfa;
-  --color-surface-3:      #cecaf5;
-  --color-surface-hover:  #beb9ef;
-  --color-control-bg:     #ffffff;
-  --color-border:         #c7c2f2;
-  --color-border-subtle:  #dad7f8;
+  --color-bg:             #eae8f9;
+  --color-surface:        #f6f5fe;
+  --color-surface-2:      #dcd9f5;
+  --color-surface-3:      #ccc7ee;
+  --color-surface-hover:  #bcb5e6;
+  --color-control-bg:     #fbfbff;
+  --color-border:         #c5c0ec;
+  --color-border-subtle:  #d8d4f4;
   --color-border-focus:   #4338ca;
   --color-text:           #151130;
   --color-text-muted:     #4a4473;
@@ -1016,8 +1293,8 @@ textarea:focus-visible {
   --color-accent-dim:     rgba(67, 56, 202, 0.10);
   --color-accent-glow:    rgba(67, 56, 202, 0.16);
   --color-accent-hover:   #3730a3;
-  --color-card-sheen:     rgba(255, 255, 255, 0.6);
-  --ambient-glow-color:   transparent;
+  --color-card-sheen:     rgba(255, 255, 255, 0.65);
+  --ambient-glow-color:   rgba(67, 56, 202, 0.06);
 }
 
 :root[data-theme='dark'][data-color-theme='indigo'] {
@@ -1042,16 +1319,16 @@ textarea:focus-visible {
   --ambient-glow-color:   rgba(129, 140, 248, 0.10);
 }
 
-/* ── 5. Harbor Teal ── */
+/* ── 11. Harbor Teal ── */
 :root[data-theme='light'][data-color-theme='teal'] {
-  --color-bg:             #ffffff;
-  --color-surface:        #e3f5f5;
-  --color-surface-2:      #d0ecec;
-  --color-surface-3:      #bce2e2;
-  --color-surface-hover:  #aad8d8;
-  --color-control-bg:     #ffffff;
-  --color-border:         #b5dede;
-  --color-border-subtle:  #caeaea;
+  --color-bg:             #e1f0f0;
+  --color-surface:        #f1f9f9;
+  --color-surface-2:      #d0e7e7;
+  --color-surface-3:      #bddcdc;
+  --color-surface-hover:  #abd1d1;
+  --color-control-bg:     #f8fcfc;
+  --color-border:         #b4d7d7;
+  --color-border-subtle:  #c9e5e5;
   --color-border-focus:   #0d6e66;
   --color-text:           #0a2426;
   --color-text-muted:     #365c5e;
@@ -1062,8 +1339,8 @@ textarea:focus-visible {
   --color-accent-dim:     rgba(13, 110, 102, 0.10);
   --color-accent-glow:    rgba(13, 110, 102, 0.16);
   --color-accent-hover:   #09544e;
-  --color-card-sheen:     rgba(255, 255, 255, 0.6);
-  --ambient-glow-color:   transparent;
+  --color-card-sheen:     rgba(255, 255, 255, 0.65);
+  --ambient-glow-color:   rgba(13, 110, 102, 0.06);
 }
 
 :root[data-theme='dark'][data-color-theme='teal'] {
@@ -1088,16 +1365,16 @@ textarea:focus-visible {
   --ambient-glow-color:   rgba(45, 212, 191, 0.10);
 }
 
-/* ── 6. Dusty Rosewood ── */
+/* ── 12. Dusty Rosewood ── */
 :root[data-theme='light'][data-color-theme='rose'] {
-  --color-bg:             #ffffff;
-  --color-surface:        #fae9ef;
-  --color-surface-2:      #f3d8e2;
-  --color-surface-3:      #eac5d3;
-  --color-surface-hover:  #dfb3c4;
-  --color-control-bg:     #ffffff;
-  --color-border:         #e3bfd0;
-  --color-border-subtle:  #efd4df;
+  --color-bg:             #f4e4ea;
+  --color-surface:        #fcf4f7;
+  --color-surface-2:      #ebd3dc;
+  --color-surface-3:      #dfc0cc;
+  --color-surface-hover:  #d3aebb;
+  --color-control-bg:     #fefbfd;
+  --color-border:         #dcBAC8;
+  --color-border-subtle:  #e9cfda;
   --color-border-focus:   #a32a50;
   --color-text:           #291018;
   --color-text-muted:     #66404d;
@@ -1108,8 +1385,8 @@ textarea:focus-visible {
   --color-accent-dim:     rgba(163, 42, 80, 0.10);
   --color-accent-glow:    rgba(163, 42, 80, 0.16);
   --color-accent-hover:   #821f3f;
-  --color-card-sheen:     rgba(255, 255, 255, 0.6);
-  --ambient-glow-color:   transparent;
+  --color-card-sheen:     rgba(255, 255, 255, 0.65);
+  --ambient-glow-color:   rgba(163, 42, 80, 0.06);
 }
 
 :root[data-theme='dark'][data-color-theme='rose'] {
@@ -1134,16 +1411,16 @@ textarea:focus-visible {
   --ambient-glow-color:   rgba(244, 114, 150, 0.10);
 }
 
-/* ── 7. Velvet Plum ── */
+/* ── 13. Velvet Plum ── */
 :root[data-theme='light'][data-color-theme='plum'] {
-  --color-bg:             #ffffff;
-  --color-surface:        #f1e8fc;
-  --color-surface-2:      #e5d7f8;
-  --color-surface-3:      #d7c4f2;
-  --color-surface-hover:  #c9b1eb;
-  --color-control-bg:     #ffffff;
-  --color-border:         #d1bdf0;
-  --color-border-subtle:  #e2d4f7;
+  --color-bg:             #ede4f7;
+  --color-surface:        #f8f4fd;
+  --color-surface-2:      #e0d2f2;
+  --color-surface-3:      #d1beea;
+  --color-surface-hover:  #c3ace1;
+  --color-control-bg:     #fcfaff;
+  --color-border:         #ccb8e8;
+  --color-border-subtle:  #ddcef0;
   --color-border-focus:   #6b26c4;
   --color-text:           #201033;
   --color-text-muted:     #574173;
@@ -1154,8 +1431,8 @@ textarea:focus-visible {
   --color-accent-dim:     rgba(107, 38, 196, 0.10);
   --color-accent-glow:    rgba(107, 38, 196, 0.16);
   --color-accent-hover:   #551c9e;
-  --color-card-sheen:     rgba(255, 255, 255, 0.6);
-  --ambient-glow-color:   transparent;
+  --color-card-sheen:     rgba(255, 255, 255, 0.65);
+  --ambient-glow-color:   rgba(107, 38, 196, 0.06);
 }
 
 :root[data-theme='dark'][data-color-theme='plum'] {
@@ -1180,16 +1457,16 @@ textarea:focus-visible {
   --ambient-glow-color:   rgba(179, 136, 255, 0.10);
 }
 
-/* ── 8. Matcha & Moss ── */
+/* ── 14. Matcha & Moss ── */
 :root[data-theme='light'][data-color-theme='olive'] {
-  --color-bg:             #ffffff;
-  --color-surface:        #edf5e1;
-  --color-surface-2:      #dfeccb;
-  --color-surface-3:      #cfe2b4;
-  --color-surface-hover:  #c0d7a0;
-  --color-control-bg:     #ffffff;
-  --color-border:         #c8ddb0;
-  --color-border-subtle:  #dae9c8;
+  --color-bg:             #e9f0dc;
+  --color-surface:        #f6f9ef;
+  --color-surface-2:      #dce7c8;
+  --color-surface-3:      #ccdab3;
+  --color-surface-hover:  #bcce9e;
+  --color-control-bg:     #fbfdf8;
+  --color-border:         #c5d5ab;
+  --color-border-subtle:  #d7e4c3;
   --color-border-focus:   #44611b;
   --color-text:           #19240b;
   --color-text-muted:     #495935;
@@ -1200,8 +1477,8 @@ textarea:focus-visible {
   --color-accent-dim:     rgba(68, 97, 27, 0.10);
   --color-accent-glow:    rgba(68, 97, 27, 0.16);
   --color-accent-hover:   #344b14;
-  --color-card-sheen:     rgba(255, 255, 255, 0.6);
-  --ambient-glow-color:   transparent;
+  --color-card-sheen:     rgba(255, 255, 255, 0.65);
+  --ambient-glow-color:   rgba(68, 97, 27, 0.06);
 }
 
 :root[data-theme='dark'][data-color-theme='olive'] {

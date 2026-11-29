@@ -59,24 +59,24 @@
   width: var(--sidebar-width, 248px);
 }
 
-/* Light Mode Sidebar Polish: Clean Pure White Rail with Colored Active Pill */
+/* Light Mode Sidebar Polish: Harmonized Tonal Paper Rail with Crisp Active Pill */
 :global([data-theme='light']) .sidebar {
-  background-color: #ffffff;
+  background-color: var(--color-surface);
   border-right-color: var(--color-border-subtle);
 }
 
 :global([data-theme='light']) .sidebar.isHovered:not(.isPinned) {
-  background-color: #ffffff;
+  background-color: var(--color-surface);
   box-shadow: 10px 0 32px rgba(15, 23, 42, 0.08);
 }
 
 :global([data-theme='light']) .navItem:hover {
-  background-color: var(--color-surface);
+  background-color: var(--color-surface-2);
   color: var(--color-text);
 }
 
 :global([data-theme='light']) .activeItem {
-  background-color: var(--color-surface);
+  background-color: var(--color-surface-2);
   border-color: var(--color-border);
   color: var(--color-accent);
   box-shadow: none;

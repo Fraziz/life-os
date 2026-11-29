@@ -764,6 +764,14 @@ export default function SettingsPage() {
                 <div className={styles.paletteGridSettings}>
                   {COLOR_THEMES.map((pal) => {
                     const isActive = (formData.colorTheme || 'slate') === pal.id;
+                    const showDark =
+                      formData.theme === 'dark' ||
+                      (formData.theme === 'system' &&
+                        typeof document !== 'undefined' &&
+                        document.documentElement.getAttribute('data-theme') === 'dark');
+                    const bgSw = showDark ? pal.darkBg : pal.lightBg;
+                    const secSw = showDark ? pal.darkSecondary : pal.lightSecondary;
+                    const accSw = showDark ? pal.darkAccent : pal.lightAccent;
                     return (
                       <button
                         key={pal.id}
@@ -779,15 +787,22 @@ export default function SettingsPage() {
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           <span
+                            aria-hidden="true"
                             style={{
-                              width: 16,
-                              height: 16,
-                              borderRadius: '50%',
+                              width: 26,
+                              height: 18,
+                              borderRadius: 5,
                               border: '1px solid var(--color-border)',
-                              background: `linear-gradient(135deg, ${pal.lightSurface} 50%, ${pal.lightAccent} 50%)`,
+                              display: 'grid',
+                              gridTemplateColumns: 'repeat(3, 1fr)',
+                              overflow: 'hidden',
                               flexShrink: 0,
                             }}
-                          />
+                          >
+                            <span style={{ backgroundColor: bgSw }} />
+                            <span style={{ backgroundColor: secSw }} />
+                            <span style={{ backgroundColor: accSw }} />
+                          </span>
                           <span style={{ fontWeight: 600, fontSize: '0.82rem' }}>{pal.label}</span>
                         </div>
                         <span

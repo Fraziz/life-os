@@ -26,6 +26,12 @@ export type PlanningStyle =
 export type AppTheme = 'dark' | 'light' | 'system';
 
 export type ColorThemeId =
+  | 'fawn'
+  | 'sorrel'
+  | 'pace'
+  | 'champagne'
+  | 'bordeaux'
+  | 'nord'
   | 'slate'
   | 'ocean'
   | 'sage'
