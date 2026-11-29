@@ -261,12 +261,19 @@
 }
 
 .currentDateLabel {
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
+  margin: 0 0 0 var(--space-2);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
   color: var(--color-text);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  margin-left: var(--space-2);
+}
+
+.toolbarRight {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
 }
 
 .viewTabs {
@@ -763,15 +770,26 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
+  flex-wrap: wrap;
   gap: 5px;
-  min-height: 8px;
+  min-height: 10px;
 }
 
 .calDot {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.calDotOverflow {
+  font-size: 0.64rem;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+  line-height: 1;
+  margin-left: 1px;
 }
 
 .calDotDeadline {

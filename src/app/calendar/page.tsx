@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -20,6 +21,7 @@ import { useTasks } from '@/context/TaskContext';
 import { useProjects } from '@/context/ProjectContext';
 import { useGoals } from '@/context/GoalContext';
 import { useMilestones } from '@/context/MilestoneContext';
+import { useFocus } from '@/context/FocusContext';
 import styles from './page.module.css';
 import PageSkeleton from '@/components/ui/PageSkeleton';
 import PairedPageSwitcher from '@/components/layout/PairedPageSwitcher';
@@ -52,10 +54,18 @@ export default function CalendarPage() {
     isLoaded,
   } = useCalendar();
 
+  const router = useRouter();
   const { tasks, quickAddTask, updateTask } = useTasks();
   const { projects, updateProject } = useProjects();
   const { goals, updateGoal } = useGoals();
   const { milestones, updateMilestone } = useMilestones();
+  const { selectFocusTask } = useFocus();
+
+  const handleStartBlockFocus = (taskId: string, fallbackTitle: string) => {
+    const matched = tasks.find((t) => t.id === taskId) || null;
+    selectFocusTask(matched, matched ? undefined : fallbackTitle, { autoStart: true });
+    router.push('/focus');
+  };
 
   const todayStr = useMemo(() => toLocalDateStr(new Date()), []);
   const [view, setView] = useState<CalendarView>('month');
@@ -251,16 +261,69 @@ export default function CalendarPage() {
         tabs={CALENDAR_ROUTINE_TABS}
       />
 
-      {/* ── Header ── */}
-      <header className={styles.header}>
-        <div className={styles.titleArea}>
-          <h1 className={styles.title}>Calendar &amp; Routines</h1>
-          <p className={styles.subtitle}>
-            Coordinate focus blocks, events, and target deadlines alongside your daily routines.
-          </p>
+      {/* ── Unified Executive Toolbar (No Duplicate Title Header) ── */}
+      <div className={styles.controlsBar}>
+        <div className={styles.dateNavGroup}>
+          <button
+            type="button"
+            className={styles.navIconBtn}
+            onClick={navigatePrev}
+            aria-label={`Previous ${view}`}
+            title={`Previous ${view}`}
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <button type="button" className={styles.btnSecondary} onClick={navigateToday}>
+            Today
+          </button>
+          <button
+            type="button"
+            className={styles.navIconBtn}
+            onClick={navigateNext}
+            aria-label={`Next ${view}`}
+            title={`Next ${view}`}
+          >
+            <ChevronRight size={16} />
+          </button>
+
+          <h1 className={styles.currentDateLabel}>
+            {view === 'month'
+              ? currentDate.toLocaleDateString([], { month: 'long', year: 'numeric' })
+              : currentDate.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}
+          </h1>
         </div>
 
-        <div className={styles.actionButtons} ref={addMenuRef}>
+        <div className={styles.toolbarRight} ref={addMenuRef}>
+          <div className={styles.viewTabs} role="tablist" aria-label="Calendar view">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === 'day'}
+              className={`${styles.viewTab} ${view === 'day' ? styles.activeViewTab : ''}`}
+              onClick={() => setView('day')}
+            >
+              Day
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === 'week'}
+              className={`${styles.viewTab} ${view === 'week' ? styles.activeViewTab : ''}`}
+              onClick={() => setView('week')}
+            >
+              Week
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === 'month'}
+              className={`${styles.viewTab} ${view === 'month' ? styles.activeViewTab : ''}`}
+              onClick={() => setView('month')}
+            >
+              Month
+            </button>
+          </div>
+
           <div className={styles.newEntryDropdownWrap}>
             <button
               type="button"
@@ -291,7 +354,7 @@ export default function CalendarPage() {
                   </div>
                   <div className={styles.menuItemText}>
                     <span className={styles.menuItemTitle}>Event</span>
-                    <span className={styles.menuItemDesc}>Meeting, appointment, or external commitment</span>
+                    <span className={styles.menuItemDesc}>Meeting, appointment, or commitment</span>
                   </div>
                 </button>
 
@@ -309,7 +372,7 @@ export default function CalendarPage() {
                   </div>
                   <div className={styles.menuItemText}>
                     <span className={styles.menuItemTitle}>Focus Block</span>
-                    <span className={styles.menuItemDesc}>Allocate dedicated focus time for a task</span>
+                    <span className={styles.menuItemDesc}>Dedicated focus time for a task</span>
                   </div>
                 </button>
 
@@ -334,73 +397,10 @@ export default function CalendarPage() {
             )}
           </div>
         </div>
-      </header>
-
-      {/* ── View Controls Bar ── */}
-      <div className={styles.controlsBar}>
-        <div className={styles.dateNavGroup}>
-          <button
-            type="button"
-            className={styles.navIconBtn}
-            onClick={navigatePrev}
-            aria-label={`Previous ${view}`}
-            title={`Previous ${view}`}
-          >
-            <ChevronLeft size={16} />
-          </button>
-          <button type="button" className={styles.btnSecondary} onClick={navigateToday}>
-            Today
-          </button>
-          <button
-            type="button"
-            className={styles.navIconBtn}
-            onClick={navigateNext}
-            aria-label={`Next ${view}`}
-            title={`Next ${view}`}
-          >
-            <ChevronRight size={16} />
-          </button>
-
-          <span className={styles.currentDateLabel}>
-            {view === 'month'
-              ? currentDate.toLocaleDateString([], { month: 'long', year: 'numeric' })
-              : currentDate.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}
-          </span>
-        </div>
-
-        <div className={styles.viewTabs} role="tablist" aria-label="Calendar view">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'day'}
-            className={`${styles.viewTab} ${view === 'day' ? styles.activeViewTab : ''}`}
-            onClick={() => setView('day')}
-          >
-            Day
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'week'}
-            className={`${styles.viewTab} ${view === 'week' ? styles.activeViewTab : ''}`}
-            onClick={() => setView('week')}
-          >
-            Week
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={view === 'month'}
-            className={`${styles.viewTab} ${view === 'month' ? styles.activeViewTab : ''}`}
-            onClick={() => setView('month')}
-          >
-            Month
-          </button>
-        </div>
       </div>
 
-      {/* ── Active Deadlines Alert Banner (Progressive Disclosure: hidden when none due) ── */}
-      {activeDeadlinesForBanner.length > 0 && (
+      {/* ── All-Day Deadlines Strip (Shown ONLY in Day view — Month & Week already show deadlines inline) ── */}
+      {view === 'day' && activeDeadlinesForBanner.length > 0 && (
         <section className={styles.deadlinesBanner} aria-label="Active deadlines due">
           <div className={styles.deadlinesHeader}>
             <span className={styles.deadlinesTitle}>
@@ -491,14 +491,15 @@ export default function CalendarPage() {
                           {block.notes && <span className={styles.cardSubtleNote}>&ldquo;{block.notes}&rdquo;</span>}
                         </div>
                         <div className={styles.cardActionsRow}>
-                          <Link
-                            href={`/focus?taskId=${block.taskId}`}
+                          <button
+                            type="button"
+                            onClick={() => handleStartBlockFocus(block.taskId, block.taskTitle)}
                             className={styles.focusNowBtn}
                             title="Start Focus Session for this block"
                           >
                             <Play size={11} />
                             <span>Focus Now</span>
-                          </Link>
+                          </button>
                           <button
                             type="button"
                             className={styles.iconActionBtn}
@@ -578,14 +579,15 @@ export default function CalendarPage() {
                             <span>{block.taskTitle}</span>
                           </Link>
                           <div className={styles.cardActionsRow}>
-                            <Link
-                              href={`/focus?taskId=${block.taskId}`}
+                            <button
+                              type="button"
+                              onClick={() => handleStartBlockFocus(block.taskId, block.taskTitle)}
                               className={styles.iconActionBtn}
                               aria-label={`Focus on ${block.taskTitle}`}
                               title="Focus Now"
                             >
                               <Play size={12} />
-                            </Link>
+                            </button>
                             <button
                               type="button"
                               className={styles.iconActionBtn}
@@ -659,9 +661,17 @@ export default function CalendarPage() {
                   const hasDeadline = dayDeadlines.length > 0;
                   const hasEvent = dayEvents.length > 0;
                   const hasBlock = dayBlocks.length > 0;
-                  const dayTotal = dayDeadlines.length + dayEvents.length + dayBlocks.length;
                   const isSelected = dayDateStr === selectedDate;
                   const isToday = dayDateStr === todayStr;
+
+                  // Build per-item formal color dots (e.g. 3 tasks -> 3 dots, capped cleanly at 5 + overflow)
+                  const allDotTypes: Array<'deadline' | 'event' | 'block'> = [
+                    ...dayDeadlines.map(() => 'deadline' as const),
+                    ...dayEvents.map(() => 'event' as const),
+                    ...dayBlocks.map(() => 'block' as const),
+                  ];
+                  const visibleDots = allDotTypes.slice(0, 5);
+                  const overflowCount = Math.max(0, allDotTypes.length - visibleDots.length);
 
                   const tooltipParts: string[] = [];
                   if (hasEvent) tooltipParts.push(`${dayEvents.length} Event(s)`);
@@ -681,12 +691,23 @@ export default function CalendarPage() {
                     >
                       <div className={styles.calDayTop}>
                         <span className={styles.calDayNumber}>{d}</span>
-                        {dayTotal > 0 && <span className={styles.calDayCountBadge}>{dayTotal}</span>}
                       </div>
-                      <div className={styles.calDotsRow}>
-                        {hasDeadline && <span className={`${styles.calDot} ${styles.calDotDeadline}`} />}
-                        {hasEvent && <span className={`${styles.calDot} ${styles.calDotEvent}`} />}
-                        {hasBlock && <span className={`${styles.calDot} ${styles.calDotBlock}`} />}
+                      <div className={styles.calDotsRow} aria-hidden="true">
+                        {visibleDots.map((kind, dotIdx) => (
+                          <span
+                            key={`${kind}-${dotIdx}`}
+                            className={`${styles.calDot} ${
+                              kind === 'deadline'
+                                ? styles.calDotDeadline
+                                : kind === 'event'
+                                ? styles.calDotEvent
+                                : styles.calDotBlock
+                            }`}
+                          />
+                        ))}
+                        {overflowCount > 0 && (
+                          <span className={styles.calDotOverflow}>+{overflowCount}</span>
+                        )}
                       </div>
                     </button>
                   );
@@ -816,14 +837,15 @@ export default function CalendarPage() {
                               <span>{block.startTime}</span>
                               <span>·</span>
                               <span>{block.durationMinutes}m</span>
-                              <Link
-                                href={`/focus?taskId=${block.taskId}`}
+                              <button
+                                type="button"
+                                onClick={() => handleStartBlockFocus(block.taskId, block.taskTitle)}
                                 className={styles.focusNowBtn}
                                 title="Start focus timer"
                               >
                                 <Play size={10} />
                                 <span>Focus</span>
-                              </Link>
+                              </button>
                             </div>
                             {block.notes && <p className={styles.sideCardNotes}>{block.notes}</p>}
                           </div>

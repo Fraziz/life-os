@@ -168,11 +168,18 @@ export default function RightSidebar() {
                 }
 
                 const dayDateStr = formatDayDateStr(year, month, d);
-                const hasDeadline = getDeadlinesForDate(dayDateStr).length > 0;
-                const hasEvent = getEventsForDate(dayDateStr).length > 0;
-                const hasBlock = getScheduledBlocksForDate(dayDateStr).length > 0;
+                const dayDeadlines = getDeadlinesForDate(dayDateStr);
+                const dayEvents = getEventsForDate(dayDateStr);
+                const dayBlocks = getScheduledBlocksForDate(dayDateStr);
+                const hasDeadline = dayDeadlines.length > 0;
                 const isSelected = dayDateStr === selectedDate;
                 const active = dayDateStr === todayStr;
+
+                const dotKinds: Array<'deadline' | 'event' | 'block'> = [
+                  ...dayDeadlines.map(() => 'deadline' as const),
+                  ...dayEvents.map(() => 'event' as const),
+                  ...dayBlocks.map(() => 'block' as const),
+                ].slice(0, 4);
 
                 return (
                   <div
@@ -189,11 +196,18 @@ export default function RightSidebar() {
                   >
                     <span className={styles.calDayNumber}>{d}</span>
                     <div className={styles.calDotsRow}>
-                      {hasDeadline && (
-                        <span className={`${styles.calDot} ${styles.calDotDeadline}`} />
-                      )}
-                      {hasEvent && <span className={`${styles.calDot} ${styles.calDotEvent}`} />}
-                      {hasBlock && <span className={`${styles.calDot} ${styles.calDotBlock}`} />}
+                      {dotKinds.map((kind, dIdx) => (
+                        <span
+                          key={`${kind}-${dIdx}`}
+                          className={`${styles.calDot} ${
+                            kind === 'deadline'
+                              ? styles.calDotDeadline
+                              : kind === 'event'
+                              ? styles.calDotEvent
+                              : styles.calDotBlock
+                          }`}
+                        />
+                      ))}
                     </div>
                   </div>
                 );

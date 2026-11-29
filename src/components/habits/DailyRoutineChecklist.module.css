@@ -5,75 +5,53 @@
   width: 100%;
 }
 
-.pageHeader {
+/* ── Unified Executive Toolbar Card (Matches /calendar controlsBar) ── */
+.routineToolbarCard {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  border-bottom: 1px solid var(--color-border-subtle);
-  padding-bottom: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: 12px 16px;
+  box-shadow: var(--shadow-sm);
   flex-wrap: wrap;
 }
 
-.titleBlock {
+.toolbarProgressGroup {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 7px;
+  flex: 1 1 260px;
+  min-width: 0;
+  max-width: 440px;
 }
 
-.pageTitle {
+.toolbarTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.toolbarHeading {
   margin: 0;
-  font-size: var(--text-2xl);
+  font-size: var(--text-md);
   font-weight: var(--weight-bold);
   color: var(--color-text);
   letter-spacing: -0.02em;
 }
 
-.pageSubtitle {
-  margin: 0;
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-}
-
-/* ── Two-Column Workspace Layout (Checklist + Side-by-Side Calendar) ── */
-.workspaceGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: var(--space-6);
-  align-items: start;
-}
-
-.mainColumn {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-.calendarAside {
-  position: sticky;
-  top: var(--space-5);
-  min-width: 0;
-}
-
-/* ── Past Day Editing Banner (Uniform clean border — no left stripe) ── */
-.pastDayBanner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border);
+.toolbarCountPill {
+  font-size: 11px;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border-subtle);
   background: var(--color-surface-2);
-  flex-wrap: wrap;
-}
-
-.pastDayInfo {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  color: var(--color-text-muted);
 }
 
 .pastDayTag {
@@ -82,89 +60,10 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
   padding: 2px 7px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-full);
   border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
-}
-
-.pastDayText {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-}
-
-.pastDayText strong {
-  color: var(--color-text);
-  font-weight: var(--weight-semibold);
-}
-
-.pastDayActions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.btnGhostSmall {
-  min-height: 30px;
-  padding: 4px 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: 11px;
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
-  transition: background var(--transition-fast), border-color var(--transition-fast);
-}
-
-.btnGhostSmall:hover {
   background: var(--color-surface-2);
-  border-color: var(--color-text-muted);
-}
-
-.btnBackToday {
-  min-height: 30px;
-  padding: 4px 11px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-text);
-  background: var(--color-text);
-  color: var(--color-text-inverse);
-  font-size: 11px;
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
-  transition: opacity var(--transition-fast);
-}
-
-.btnBackToday:hover {
-  opacity: 0.9;
-}
-
-/* ── Progress Bar ── */
-.progressSection {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 2px 0;
-}
-
-.summaryTextRow {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.summaryLabel {
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  color: var(--color-text-muted);
-}
-
-.summaryPct {
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
   color: var(--color-text);
-  font-variant-numeric: tabular-nums;
 }
 
 .progressTrack {
@@ -179,7 +78,7 @@
   height: 100%;
   background: var(--color-accent);
   border-radius: var(--radius-full);
-  transition: transform 0.25s ease, width 0.25s ease;
+  transition: width 0.25s ease;
 }
 
 .summaryActions {
@@ -193,53 +92,132 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 6px 12px;
+  min-height: 38px;
+  padding: 0 13px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--color-border-subtle);
-  background: transparent;
-  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+  color: var(--color-text);
   font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   cursor: pointer;
-  transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+  transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
 .btnGhost:hover {
-  background: var(--color-surface-2);
-  border-color: var(--color-border);
-  color: var(--color-text);
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-focus);
 }
 
 .btnPrimary {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 6px 14px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-text);
-  background: var(--color-text);
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-accent);
+  background: var(--color-accent);
   color: var(--color-text-inverse);
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   cursor: pointer;
-  transition: opacity var(--transition-fast);
+  box-shadow: var(--shadow-sm);
+  transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
 }
 
 .btnPrimary:hover {
-  opacity: 0.9;
+  background: var(--color-accent-hover, var(--color-accent));
+  transform: translateY(-1px);
+}
+
+.moreMenuWrap {
+  position: relative;
+}
+
+.btnIconOutline {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.btnIconOutline:hover {
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-focus);
+  color: var(--color-text);
+}
+
+.moreDropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 220px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 5px;
+  box-shadow: var(--shadow-lg);
+  z-index: var(--z-dropdown);
+}
+
+.moreDropdownItem {
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.moreDropdownItem:hover {
+  background: var(--color-surface-2);
+}
+
+/* ── Two-Column Workspace Layout (Matches /calendar monthViewSplit) ── */
+.workspaceGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 356px;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.mainColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.calendarAside {
+  position: sticky;
+  top: var(--space-5);
+  min-width: 0;
 }
 
 /* ── New User Onboarding / Example Routine Showcase ── */
 .starterCard {
   background: var(--color-surface);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
   padding: clamp(20px, 3vw, 32px);
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
+  box-shadow: var(--shadow-sm);
 }
 
 .starterTop {
@@ -267,7 +245,7 @@
 
 .starterHeading {
   margin: 0;
-  font-size: clamp(1.15rem, 1.05rem + 0.5vw, 1.45rem);
+  font-size: clamp(1.2rem, 1.08rem + 0.5vw, 1.5rem);
   font-weight: var(--weight-bold);
   color: var(--color-text);
   letter-spacing: -0.015em;
@@ -294,9 +272,9 @@
   gap: 8px;
   min-height: 44px;
   padding: 0 18px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-text);
-  background: var(--color-text);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-accent);
+  background: var(--color-accent);
   color: var(--color-text-inverse);
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
@@ -316,7 +294,7 @@
   gap: 8px;
   min-height: 44px;
   padding: 0 18px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   background: var(--color-surface-2);
   color: var(--color-text);
@@ -327,8 +305,8 @@
 }
 
 .btnGhostLarge:hover {
-  background: var(--color-surface);
-  border-color: var(--color-text-muted);
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-focus);
 }
 
 .starterPreviewSection {
@@ -369,7 +347,7 @@
   flex-direction: column;
   gap: 4px;
   padding: 12px 14px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   border: 1px solid var(--color-border-subtle);
   background: var(--color-surface-2);
 }
@@ -397,18 +375,19 @@
 .blockCard {
   background: var(--color-surface);
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-xl);
   padding: var(--space-4) var(--space-5);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  transition: transform var(--transition-spring), border-color var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition-spring), border-color var(--transition-fast),
+    background var(--transition-fast);
 }
 
 .blockCard:hover {
-  transform: translateY(-2px);
+  transform: translateY(-1px);
   border-color: var(--color-border);
-  box-shadow: var(--shadow-sm);
 }
 
 .blockCardNow {
@@ -448,17 +427,18 @@
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  transition: transform var(--transition-fast), background var(--transition-fast), border-color var(--transition-fast);
+  transition: transform var(--transition-fast), background var(--transition-fast),
+    border-color var(--transition-fast);
 }
 
 .blockCheckBtn:hover {
-  border-color: var(--color-text);
-  transform: scale(1.08);
+  border-color: var(--color-accent);
+  transform: scale(1.06);
 }
 
 .blockCheckBtnDone {
-  background: var(--color-text);
-  border-color: var(--color-text);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
 }
 
 .blockTitleGroup {
@@ -489,7 +469,7 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
   padding: 1px 7px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-full);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-text);
@@ -525,18 +505,19 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 28px;
-  padding: 0 10px;
+  height: 30px;
+  padding: 0 11px;
   border-radius: var(--radius-full);
   border: 1px solid var(--color-border);
-  background: var(--color-control-bg, var(--color-surface-2));
+  background: var(--color-surface-2);
   color: var(--color-text);
   font-size: 11px;
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   white-space: nowrap;
-  transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+  transition: background var(--transition-fast), border-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .focusBlockBtn:hover {
@@ -568,7 +549,8 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+  transition: background var(--transition-fast), border-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .iconBtn:hover {
@@ -596,13 +578,14 @@
   font-size: var(--text-xs);
   text-align: left;
   cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
+  transition: background var(--transition-fast), color var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 .stepRow:hover {
   background: var(--color-surface-2);
   color: var(--color-text);
-  transform: translateX(3px);
+  transform: translateX(2px);
 }
 
 .stepRowDone {
@@ -614,9 +597,9 @@
 }
 
 .stepBox {
-  width: 14px;
-  height: 14px;
-  border-radius: 3px;
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
   border: 1px solid var(--color-border);
   display: inline-flex;
   align-items: center;
@@ -626,23 +609,24 @@
 }
 
 .stepBoxDone {
-  background: var(--color-text);
-  border-color: var(--color-text);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
 }
 
 .stepText {
   line-height: 1.4;
 }
 
-/* ── Side-by-Side Monthly Consistency Calendar Card ── */
+/* ── Side-by-Side Routine Map Card (Aligned with /calendar Month Card) ── */
 .calendarCard {
   background: var(--color-surface);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-lg);
-  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-5);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  box-shadow: var(--shadow-sm);
 }
 
 .calendarMobileToggle {
@@ -666,8 +650,7 @@
   gap: 2px;
 }
 
-.calendarCardTitle,
-.calendarCardTitleDesktop {
+.calendarCardTitle {
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
   color: var(--color-text);
@@ -695,30 +678,6 @@
   gap: var(--space-3);
 }
 
-.calendarTopRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.jumpTodayBtn {
-  height: 24px;
-  padding: 0 9px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface-2);
-  color: var(--color-text);
-  font-size: 11px;
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
-  transition: background var(--transition-fast), border-color var(--transition-fast);
-}
-
-.jumpTodayBtn:hover {
-  border-color: var(--color-text);
-}
-
 .statsRow {
   display: grid;
   grid-template-columns: 1fr 1.35fr;
@@ -728,9 +687,9 @@
 .statTile {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 9px 11px;
-  border-radius: var(--radius-md);
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--color-border-subtle);
   background: var(--color-surface-2);
 }
@@ -757,29 +716,29 @@
 }
 
 .calMonthLabel {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
   color: var(--color-text);
   font-variant-numeric: tabular-nums;
 }
 
 .calNavBtn {
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border-subtle);
-  background: transparent;
-  color: var(--color-text-muted);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+  color: var(--color-text);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast);
+  transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
 .calNavBtn:hover:not(:disabled) {
-  background: var(--color-surface-2);
-  color: var(--color-text);
+  background: var(--color-surface-hover);
+  border-color: var(--color-border-focus);
 }
 
 .calNavBtn:disabled {
@@ -790,15 +749,18 @@
 .calWeekdayRow {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
+  gap: 5px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-border-subtle);
   text-align: center;
 }
 
 .calWeekday {
   font-size: 10px;
   font-weight: var(--weight-semibold);
-  color: var(--color-text-faint);
-  padding: 2px 0;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
 }
 
 .calGrid {
@@ -813,29 +775,30 @@
 
 .calDayBtn {
   aspect-ratio: 1 / 1;
-  min-height: 38px;
-  border-radius: var(--radius-sm);
+  min-height: 40px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--color-border-subtle);
-  background: transparent;
+  background: var(--color-surface);
   color: var(--color-text);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding: 2px;
+  justify-content: space-between;
+  padding: 5px 4px;
   cursor: pointer;
   font-variant-numeric: tabular-nums;
-  transition: transform var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast);
+  transition: transform var(--transition-fast), border-color var(--transition-fast),
+    background var(--transition-fast);
 }
 
 .calDayBtn:hover:not(:disabled) {
   transform: translateY(-1px);
+  background: var(--color-surface-2);
   border-color: var(--color-border);
 }
 
 .calDayBtn:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
 }
 
@@ -845,80 +808,80 @@
 }
 
 .calDayNum {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 3px;
+  border-radius: 5px;
   font-size: 11px;
   font-weight: var(--weight-semibold);
   line-height: 1;
 }
 
+.calDayIsToday .calDayNum {
+  background: var(--color-accent);
+  color: var(--color-text-inverse);
+  font-weight: var(--weight-bold);
+}
+
 .calDayIndicator {
-  height: 10px;
+  height: 7px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
-/* 3 Calendar Marks: Done (100%), Partial (1+ blocks), Missed (0 blocks) */
-.calDayDone {
-  background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface));
-  border-color: color-mix(in srgb, var(--color-accent) 48%, var(--color-border));
-  color: var(--color-text);
+/* Formal Colored Status Dots (Matches Calendar Dot System) */
+.statusDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
 }
 
-.calDayDone .calDayIndicator {
-  color: var(--color-accent);
-}
-
-.calDayPartial {
-  background: var(--color-surface-2);
-  border-color: var(--color-border);
-  color: var(--color-text);
+.dotDone {
+  background: var(--color-success, #22c55e);
 }
 
 .dotPartial {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-text-muted);
-}
-
-.calDayMissed {
-  background: color-mix(in srgb, var(--color-danger, #d9534f) 10%, var(--color-surface));
-  border-color: color-mix(in srgb, var(--color-danger, #d9534f) 34%, var(--color-border-subtle));
-  color: var(--color-text-muted);
+  background: var(--color-warning, #f59e0b);
 }
 
 .dotMissed {
-  width: 6px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--color-danger, #d9534f);
+  background: var(--color-danger, #ef4444);
+}
+
+.calDayDone {
+  background: color-mix(in srgb, var(--color-success, #22c55e) 8%, var(--color-surface));
+  border-color: color-mix(in srgb, var(--color-success, #22c55e) 32%, var(--color-border-subtle));
+}
+
+.calDayPartial {
+  background: color-mix(in srgb, var(--color-warning, #f59e0b) 7%, var(--color-surface));
+  border-color: color-mix(in srgb, var(--color-warning, #f59e0b) 28%, var(--color-border-subtle));
+}
+
+.calDayMissed {
+  background: color-mix(in srgb, var(--color-danger, #ef4444) 7%, var(--color-surface));
+  border-color: color-mix(in srgb, var(--color-danger, #ef4444) 28%, var(--color-border-subtle));
 }
 
 .calDayTodayPending {
-  border-color: var(--color-text);
+  border-color: var(--color-border);
   background: var(--color-surface-2);
-}
-
-.dotToday {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--color-accent);
 }
 
 .calDayUntracked {
-  border-color: transparent;
-  color: var(--color-text-faint);
-}
-
-.calDayUntracked:hover:not(:disabled) {
-  background: var(--color-surface-2);
   border-color: var(--color-border-subtle);
   color: var(--color-text-muted);
 }
 
 .calDaySelected {
-  box-shadow: 0 0 0 2px var(--color-text);
+  border-color: var(--color-border-focus);
+  box-shadow: 0 0 0 1px var(--color-border-focus);
 }
 
 .calLegend {
@@ -926,107 +889,24 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-4);
-  padding-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .legendItem {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  color: var(--color-text-muted);
-}
-
-.legendSwatch {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  border: 1px solid var(--color-border);
-}
-
-.legendDone {
-  background: color-mix(in srgb, var(--color-accent) 26%, var(--color-surface));
-  border-color: var(--color-accent);
-}
-
-.legendPartial {
-  background: var(--color-surface-2);
-  border-color: var(--color-text-muted);
-}
-
-.legendMissed {
-  background: color-mix(in srgb, var(--color-danger, #d9534f) 18%, var(--color-surface));
-  border-color: color-mix(in srgb, var(--color-danger, #d9534f) 50%, var(--color-border));
-}
-
-.selectedDaySummary {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border-subtle);
-  background: var(--color-surface-2);
-}
-
-.selectedDayHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.selectedDayDate {
+  gap: 6px;
   font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  color: var(--color-text);
-}
-
-.selectedDayStatusBadge {
-  font-size: 10px;
-  font-weight: var(--weight-semibold);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 2px 7px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border-subtle);
-}
-
-.statusBadgeDone {
-  background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface));
-  border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
-  color: var(--color-text);
-}
-
-.statusBadgePartial {
-  background: var(--color-surface);
-  border-color: var(--color-border);
-  color: var(--color-text);
-}
-
-.statusBadgeMissed {
-  background: color-mix(in srgb, var(--color-danger, #d9534f) 12%, var(--color-surface));
-  border-color: color-mix(in srgb, var(--color-danger, #d9534f) 40%, var(--color-border));
-  color: var(--color-text);
-}
-
-.statusBadgeNeutral {
-  background: var(--color-surface);
+  font-weight: var(--weight-medium);
   color: var(--color-text-muted);
-}
-
-.selectedDayHint {
-  margin: 0;
-  font-size: 11px;
-  color: var(--color-text-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 /* ── Add / Edit Modal ── */
 .modalOverlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.75);
+  background: rgba(0, 0, 0, 0.72);
   backdrop-filter: blur(4px);
   z-index: var(--z-modal);
   display: flex;
@@ -1040,11 +920,12 @@
   max-width: 460px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   padding: var(--space-6);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  box-shadow: var(--shadow-lg);
 }
 
 .modalHeader {
@@ -1095,7 +976,7 @@
 
 .input:focus,
 .textarea:focus {
-  border-color: var(--color-text);
+  border-color: var(--color-border-focus);
 }
 
 .modalFooter {
@@ -1105,8 +986,8 @@
   margin-top: var(--space-2);
 }
 
-/* ── Responsive Collapse (< 960px stacks & makes Calendar collapsible) ── */
-@media (max-width: 960px) {
+/* ── Responsive Collapse (< 1024px stacks & makes Calendar collapsible) ── */
+@media (max-width: 1024px) {
   .workspaceGrid {
     grid-template-columns: 1fr;
     gap: var(--space-4);
@@ -1117,17 +998,17 @@
     order: -1;
   }
 
+  .calendarCard {
+    padding: var(--space-4);
+  }
+
   .calendarMobileToggle {
     display: flex;
   }
 
-  .calendarCardTitleDesktop {
-    display: none;
-  }
-
   .calendarBody {
     display: none;
-    padding-top: var(--space-2);
+    padding-top: var(--space-3);
     border-top: 1px solid var(--color-border-subtle);
   }
 
@@ -1137,11 +1018,13 @@
 }
 
 @media (max-width: 640px) {
-  .pageHeader {
+  .routineToolbarCard {
     flex-direction: column;
     align-items: stretch;
-    gap: var(--space-3);
-    padding-bottom: var(--space-4);
+  }
+
+  .toolbarProgressGroup {
+    max-width: 100%;
   }
 
   .summaryActions {
@@ -1152,7 +1035,6 @@
   .btnPrimary {
     flex: 1 1 auto;
     justify-content: center;
-    min-height: 40px;
   }
 
   .starterCtaRow {
