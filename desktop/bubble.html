@@ -6,179 +6,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Sariling Mundo Quick Bubble</title>
   <style>
-    :root {
-      --edge-line-bg: rgba(71, 85, 105, 0.72);
-      --edge-line-work-bg: #334155;
-      --edge-line-border: rgba(255, 255, 255, 0.34);
-      --edge-line-glow: rgba(15, 23, 42, 0.28);
-      --edge-hover-bg: rgba(15, 23, 42, 0.95);
-      --edge-hover-border: rgba(255, 255, 255, 0.28);
-      --edge-pip-color: #64748b;
-    }
-
-    [data-theme='dark'] {
-      --edge-line-bg: rgba(148, 163, 184, 0.66);
-      --edge-line-work-bg: #cbd5e1;
-      --edge-line-border: rgba(255, 255, 255, 0.24);
-      --edge-line-glow: rgba(148, 163, 184, 0.28);
-      --edge-hover-bg: rgba(19, 22, 31, 0.96);
-      --edge-hover-border: rgba(255, 255, 255, 0.28);
-      --edge-pip-color: #94a3b8;
-    }
-
-    /* ── Synced Theme Palettes (Light + Dark) ── */
-    :root[data-color-theme='ocean'] {
-      --edge-line-bg: #2563eb;
-      --edge-line-work-bg: #1d4ed8;
-      --edge-line-border: rgba(191, 219, 254, 0.72);
-      --edge-line-glow: rgba(37, 99, 235, 0.52);
-      --edge-hover-bg: #1d4ed8;
-      --edge-hover-border: rgba(191, 219, 254, 0.75);
-      --edge-pip-color: #3b82f6;
-    }
-    [data-theme='dark'][data-color-theme='ocean'] {
-      --edge-line-bg: #60a5fa;
-      --edge-line-work-bg: #3b82f6;
-      --edge-line-border: rgba(191, 219, 254, 0.65);
-      --edge-line-glow: rgba(96, 165, 250, 0.56);
-      --edge-hover-bg: #173459;
-      --edge-hover-border: #60a5fa;
-      --edge-pip-color: #60a5fa;
-    }
-
-    :root[data-color-theme='sage'] {
-      --edge-line-bg: #1b6b4a;
-      --edge-line-work-bg: #15803d;
-      --edge-line-border: rgba(187, 247, 208, 0.7);
-      --edge-line-glow: rgba(27, 107, 74, 0.5);
-      --edge-hover-bg: #1b6b4a;
-      --edge-hover-border: rgba(187, 247, 208, 0.75);
-      --edge-pip-color: #22c55e;
-    }
-    [data-theme='dark'][data-color-theme='sage'] {
-      --edge-line-bg: #52b788;
-      --edge-line-work-bg: #40916c;
-      --edge-line-border: rgba(183, 228, 199, 0.62);
-      --edge-line-glow: rgba(82, 183, 136, 0.54);
-      --edge-hover-bg: #173b2c;
-      --edge-hover-border: #52b788;
-      --edge-pip-color: #52b788;
-    }
-
-    :root[data-color-theme='sand'] {
-      --edge-line-bg: #8c4a19;
-      --edge-line-work-bg: #a65b21;
-      --edge-line-border: rgba(253, 230, 138, 0.65);
-      --edge-line-glow: rgba(140, 74, 25, 0.5);
-      --edge-hover-bg: #8c4a19;
-      --edge-hover-border: rgba(253, 230, 138, 0.7);
-      --edge-pip-color: #d97706;
-    }
-    [data-theme='dark'][data-color-theme='sand'] {
-      --edge-line-bg: #e09f5a;
-      --edge-line-work-bg: #cc8b45;
-      --edge-line-border: rgba(253, 230, 138, 0.6);
-      --edge-line-glow: rgba(224, 159, 90, 0.54);
-      --edge-hover-bg: #38281c;
-      --edge-hover-border: #e09f5a;
-      --edge-pip-color: #e09f5a;
-    }
-
-    :root[data-color-theme='indigo'] {
-      --edge-line-bg: #4f46e5;
-      --edge-line-work-bg: #4338ca;
-      --edge-line-border: rgba(199, 210, 254, 0.72);
-      --edge-line-glow: rgba(79, 70, 229, 0.54);
-      --edge-hover-bg: #4338ca;
-      --edge-hover-border: rgba(199, 210, 254, 0.78);
-      --edge-pip-color: #6366f1;
-    }
-    [data-theme='dark'][data-color-theme='indigo'] {
-      --edge-line-bg: #818cf8;
-      --edge-line-work-bg: #6366f1;
-      --edge-line-border: rgba(199, 210, 254, 0.65);
-      --edge-line-glow: rgba(129, 140, 248, 0.56);
-      --edge-hover-bg: #262359;
-      --edge-hover-border: #818cf8;
-      --edge-pip-color: #818cf8;
-    }
-
-    :root[data-color-theme='teal'] {
-      --edge-line-bg: #0d8278;
-      --edge-line-work-bg: #0d6e66;
-      --edge-line-border: rgba(153, 246, 228, 0.7);
-      --edge-line-glow: rgba(13, 130, 120, 0.52);
-      --edge-hover-bg: #0d6e66;
-      --edge-hover-border: rgba(153, 246, 228, 0.75);
-      --edge-pip-color: #14b8a6;
-    }
-    [data-theme='dark'][data-color-theme='teal'] {
-      --edge-line-bg: #2dd4bf;
-      --edge-line-work-bg: #14b8a6;
-      --edge-line-border: rgba(153, 246, 228, 0.65);
-      --edge-line-glow: rgba(45, 212, 191, 0.56);
-      --edge-hover-bg: #163b42;
-      --edge-hover-border: #2dd4bf;
-      --edge-pip-color: #2dd4bf;
-    }
-
-    :root[data-color-theme='rose'] {
-      --edge-line-bg: #be2e5b;
-      --edge-line-work-bg: #a32a50;
-      --edge-line-border: rgba(251, 207, 232, 0.7);
-      --edge-line-glow: rgba(190, 46, 91, 0.52);
-      --edge-hover-bg: #a32a50;
-      --edge-hover-border: rgba(251, 207, 232, 0.75);
-      --edge-pip-color: #ec4899;
-    }
-    [data-theme='dark'][data-color-theme='rose'] {
-      --edge-line-bg: #f47296;
-      --edge-line-work-bg: #ec4878;
-      --edge-line-border: rgba(251, 207, 232, 0.65);
-      --edge-line-glow: rgba(244, 114, 150, 0.56);
-      --edge-hover-bg: #40202e;
-      --edge-hover-border: #f47296;
-      --edge-pip-color: #f47296;
-    }
-
-    :root[data-color-theme='plum'] {
-      --edge-line-bg: #7c3aed;
-      --edge-line-work-bg: #6b26c4;
-      --edge-line-border: rgba(221, 214, 254, 0.72);
-      --edge-line-glow: rgba(124, 58, 237, 0.54);
-      --edge-hover-bg: #6b26c4;
-      --edge-hover-border: rgba(221, 214, 254, 0.78);
-      --edge-pip-color: #8b5cf6;
-    }
-    [data-theme='dark'][data-color-theme='plum'] {
-      --edge-line-bg: #b388ff;
-      --edge-line-work-bg: #9c66ff;
-      --edge-line-border: rgba(221, 214, 254, 0.65);
-      --edge-line-glow: rgba(179, 136, 255, 0.56);
-      --edge-hover-bg: #342054;
-      --edge-hover-border: #b388ff;
-      --edge-pip-color: #b388ff;
-    }
-
-    :root[data-color-theme='olive'] {
-      --edge-line-bg: #4d701e;
-      --edge-line-work-bg: #44611b;
-      --edge-line-border: rgba(217, 249, 157, 0.7);
-      --edge-line-glow: rgba(77, 112, 30, 0.52);
-      --edge-hover-bg: #44611b;
-      --edge-hover-border: rgba(217, 249, 157, 0.75);
-      --edge-pip-color: #65a30d;
-    }
-    [data-theme='dark'][data-color-theme='olive'] {
-      --edge-line-bg: #a3c962;
-      --edge-line-work-bg: #8eb54c;
-      --edge-line-border: rgba(217, 249, 157, 0.62);
-      --edge-line-glow: rgba(163, 201, 98, 0.54);
-      --edge-hover-bg: #273a1b;
-      --edge-hover-border: #a3c962;
-      --edge-pip-color: #a3c962;
-    }
-
     * {
       box-sizing: border-box;
       user-select: none;
@@ -210,25 +37,26 @@
       width: 48px;
       height: 48px;
       border-radius: 999px;
-      background: var(--edge-hover-bg);
-      border: 1px solid var(--edge-hover-border);
+      background: #0d0f14;
+      border: 1px solid rgba(255, 255, 255, 0.22);
       box-shadow:
         0 6px 18px rgba(0, 0, 0, 0.34),
-        0 0 12px var(--edge-line-glow);
+        0 1px 3px rgba(0, 0, 0, 0.24);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: grab;
-      transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+      transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.16s ease, background 0.16s ease;
     }
 
     .circleBubble:hover {
       transform: scale(1.06);
-      border-color: rgba(255, 255, 255, 0.65);
+      background: #151923;
+      border-color: rgba(255, 255, 255, 0.45);
     }
 
     .circleBubble.active {
-      border-color: rgba(255, 255, 255, 0.78);
+      border-color: rgba(255, 255, 255, 0.65);
     }
 
     .circleBubble:active {
@@ -250,27 +78,29 @@
       width: 10px;
       height: 10px;
       border-radius: 50%;
-      background: var(--edge-pip-color);
+      background: #64748b;
       border: 2px solid #0d0f14;
       transition: background 0.2s ease, transform 0.2s ease;
     }
 
-    .circleBubble.hasWork .statusPip {
-      background: var(--edge-line-bg);
+    @keyframes pipBlinkWork {
+      0%, 100% { opacity: 1; transform: scale(1.15); box-shadow: 0 0 8px rgba(245, 158, 11, 0.9); }
+      50% { opacity: 0.25; transform: scale(0.85); box-shadow: none; }
     }
 
-    @keyframes pipBlinkSynced {
-      0%, 100% { opacity: 1; transform: scale(1.15); box-shadow: 0 0 8px var(--edge-line-glow); }
-      50% { opacity: 0.32; transform: scale(0.85); box-shadow: none; }
+    @keyframes pipBlinkUrgent {
+      0%, 100% { opacity: 1; transform: scale(1.2); box-shadow: 0 0 10px rgba(239, 68, 68, 0.95); }
+      50% { opacity: 0.2; transform: scale(0.85); box-shadow: none; }
     }
 
     .circleBubble.blinking .statusPip {
-      background: var(--edge-line-bg);
-      animation: pipBlinkSynced 1.2s ease-in-out infinite;
+      background: #f59e0b;
+      animation: pipBlinkWork 1.2s ease-in-out infinite;
     }
 
     .circleBubble.blinking.urgent .statusPip {
-      animation: pipBlinkSynced 0.9s ease-in-out infinite;
+      background: #ef4444;
+      animation: pipBlinkUrgent 0.9s ease-in-out infinite;
     }
 
     .circleBubble.active .statusPip {
@@ -316,12 +146,12 @@
     .edgeSliver {
       width: 5px;
       height: 58px;
-      background: var(--edge-line-bg);
+      background: rgba(13, 15, 20, 0.86);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      border: 1px solid var(--edge-line-border);
-      box-shadow: 0 2px 10px var(--edge-line-glow);
-      opacity: 0.82;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
+      opacity: 0.72;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -330,9 +160,9 @@
         width 0.22s cubic-bezier(0.22, 1, 0.36, 1),
         height 0.22s cubic-bezier(0.22, 1, 0.36, 1),
         opacity 0.18s ease,
-        background 0.2s ease,
-        border-color 0.2s ease,
-        box-shadow 0.2s ease;
+        background 0.18s ease,
+        border-color 0.18s ease,
+        box-shadow 0.18s ease;
     }
 
     .edgeStage.left .edgeSliver {
@@ -345,34 +175,44 @@
       border-right: none;
     }
 
-    .edgeLineHandle.hasWork .edgeSliver {
-      background: var(--edge-line-bg);
-      opacity: 0.92;
-    }
-
-    @keyframes edgeBlinkSynced {
+    @keyframes edgeBlinkWork {
       0%, 100% {
         opacity: 1;
-        background: var(--edge-line-bg);
-        border-color: var(--edge-line-border);
-        box-shadow: 0 0 14px var(--edge-line-glow), 0 0 4px var(--edge-line-glow);
+        background: #f59e0b;
+        border-color: rgba(254, 243, 199, 0.9);
+        box-shadow: 0 0 14px rgba(245, 158, 11, 0.85), 0 0 4px rgba(251, 191, 36, 0.95);
       }
       50% {
-        opacity: 0.34;
-        background: var(--edge-line-work-bg);
-        border-color: var(--edge-line-border);
+        opacity: 0.24;
+        background: rgba(245, 158, 11, 0.42);
+        border-color: rgba(251, 191, 36, 0.35);
         box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
       }
     }
 
-    .edgeLineHandle.blinking:not(:hover):not(.active) .edgeSliver {
-      width: 6px;
-      height: 64px;
-      animation: edgeBlinkSynced 1.35s ease-in-out infinite;
+    @keyframes edgeBlinkUrgent {
+      0%, 100% {
+        opacity: 1;
+        background: #ef4444;
+        border-color: rgba(254, 226, 226, 0.92);
+        box-shadow: 0 0 16px rgba(239, 68, 68, 0.9), 0 0 5px rgba(248, 113, 113, 0.95);
+      }
+      50% {
+        opacity: 0.2;
+        background: rgba(239, 68, 68, 0.38);
+        border-color: rgba(248, 113, 113, 0.35);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+      }
     }
 
-    .edgeLineHandle.blinking.urgent:not(:hover):not(.active) .edgeSliver {
-      animation: edgeBlinkSynced 0.95s ease-in-out infinite;
+    .edgeLineHandle.blinking:not(:hover):not(.active):not(.focusActive) .edgeSliver {
+      width: 6px;
+      height: 64px;
+      animation: edgeBlinkWork 1.25s ease-in-out infinite;
+    }
+
+    .edgeLineHandle.blinking.urgent:not(:hover):not(.active):not(.focusActive) .edgeSliver {
+      animation: edgeBlinkUrgent 0.9s ease-in-out infinite;
     }
 
     .edgeLineHandle:hover,
@@ -389,9 +229,9 @@
       width: 16px;
       height: 66px;
       opacity: 1;
-      background: var(--edge-hover-bg);
-      border-color: var(--edge-hover-border);
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.36), 0 0 14px var(--edge-line-glow);
+      background: rgba(13, 15, 20, 0.94);
+      border-color: rgba(255, 255, 255, 0.24);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.36);
       animation: none;
     }
 
@@ -399,9 +239,9 @@
       width: 35px;
       height: 72px;
       opacity: 1;
-      background: var(--edge-hover-bg);
-      border-color: var(--edge-hover-border);
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34), 0 0 12px var(--edge-line-glow);
+      background: rgba(13, 15, 20, 0.94);
+      border-color: rgba(255, 255, 255, 0.24);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36);
       animation: none;
       flex-direction: column;
       gap: 4px;
@@ -414,14 +254,14 @@
       right: 0;
       bottom: 0;
       height: 0%;
-      background: var(--edge-line-bg);
+      background: rgba(255, 255, 255, 0.18);
       opacity: 0;
       pointer-events: none;
       transition: height 0.5s ease, opacity 0.2s ease;
     }
 
     .edgeLineHandle.focusActive .edgeProgressFill {
-      opacity: 0.28;
+      opacity: 1;
     }
 
     .edgeGripLine {
@@ -471,8 +311,8 @@
       transform: translateX(-50%);
       padding: 1px 5px;
       border-radius: 999px;
-      background: var(--edge-hover-bg);
-      border: 1px solid var(--edge-hover-border);
+      background: rgba(13, 15, 20, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.24);
       color: #ffffff;
       font-family: 'JetBrains Mono', ui-monospace, monospace;
       font-size: 8.5px;
@@ -487,9 +327,9 @@
       height: 38px;
       padding: 0 12px 0 9px;
       border-radius: 999px;
-      background: var(--edge-hover-bg);
-      border: 1px solid var(--edge-hover-border);
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32), 0 0 12px var(--edge-line-glow);
+      background: rgba(13, 15, 20, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
       display: inline-flex;
       align-items: center;
       gap: 8px;
@@ -500,7 +340,8 @@
 
     .pillHandle:hover {
       transform: scale(1.02);
-      border-color: rgba(255, 255, 255, 0.62);
+      border-color: rgba(255, 255, 255, 0.48);
+      background: #151923;
     }
 
     .pillHandle:active {
@@ -526,21 +367,18 @@
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: var(--edge-pip-color);
+      background: #64748b;
       flex-shrink: 0;
     }
 
-    .pillHandle.hasWork .pillDot {
-      background: var(--edge-line-bg);
-    }
-
     .pillHandle.blinking .pillDot {
-      background: var(--edge-line-bg);
-      animation: pipBlinkSynced 1.2s ease-in-out infinite;
+      background: #f59e0b;
+      animation: pipBlinkWork 1.2s ease-in-out infinite;
     }
 
     .pillHandle.blinking.urgent .pillDot {
-      animation: pipBlinkSynced 0.9s ease-in-out infinite;
+      background: #ef4444;
+      animation: pipBlinkUrgent 0.9s ease-in-out infinite;
     }
 
     .pillHandle.active .pillDot {

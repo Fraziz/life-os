@@ -765,7 +765,7 @@ async function readWorkspaceSnapshot() {
 
           const pendingBlocks = blocks.filter((b) => b && b.id && !completedBlockIds.includes(b.id));
           const activeBlock = pendingBlocks.find((b) => typeof b.startMinute === 'number' && typeof b.endMinute === 'number' && nowMin >= b.startMinute && nowMin < b.endMinute) || null;
-          const nextBlock = pendingBlocks.find((b) => typeof b.startMinute === 'number' && b.startMinute >= nowMin) || pendingBlocks[0] || null;
+          const nextBlock = pendingBlocks.find((b) => typeof b.startMinute === 'number' && b.startMinute > nowMin) || null;
 
           const pendingTasks = tasks.filter((t) => t && t.id && t.status !== 'done');
           const prioRank = { urgent: 0, high: 1, medium: 2, low: 3 };
@@ -829,6 +829,13 @@ async function readWorkspaceSnapshot() {
           const upNext = [];
           let alertCandidate = null;
 
+          const isReminderSuppressed = (remId) => {
+            if (!remId) return false;
+            if (dismissedIds.has(remId)) return true;
+            const snUntil = snoozedMap[remId];
+            return Boolean(snUntil && snUntil > nowIso);
+          };
+
           if (activeBlock) {
             const minsLeft = typeof activeBlock.endMinute === 'number' ? Math.max(1, activeBlock.endMinute - nowMin) : null;
             const rawSteps = Array.isArray(activeBlock.steps) ? activeBlock.steps : [];
@@ -845,23 +852,27 @@ async function readWorkspaceSnapshot() {
                 rawSteps.length ? stepsDone + '/' + rawSteps.length + ' steps' : null,
               ].filter(Boolean).join(' · '),
             };
-            alertCandidate = {
-              alertKey: 'routine:' + activeBlock.id + ':' + todayStr,
-              badge: minsLeft ? 'WORK · ' + minsLeft + 'M LEFT' : 'WORK TIME',
-              tone: 'work',
-              headline: 'Work time is in progress',
-              sub: activeBlock.title + (activeBlock.timeRange ? ' (' + activeBlock.timeRange + ')' : ''),
-            };
+            if (!isReminderSuppressed('routine-active-' + activeBlock.id)) {
+              alertCandidate = {
+                alertKey: 'routine:' + activeBlock.id + ':' + todayStr,
+                badge: minsLeft ? 'WORK · ' + minsLeft + 'M LEFT' : 'WORK TIME',
+                tone: 'work',
+                headline: 'Work time is in progress',
+                sub: activeBlock.title + (activeBlock.timeRange ? ' (' + activeBlock.timeRange + ')' : ''),
+              };
+            }
           } else if (activeSchedBlock) {
             const startsIn = activeSchedBlock.startMin - nowMin;
             const minsLeft = Math.max(1, activeSchedBlock.endMin - nowMin);
-            alertCandidate = {
-              alertKey: 'sched:' + activeSchedBlock.id + ':' + todayStr,
-              badge: startsIn > 0 ? 'IN ' + startsIn + 'M' : 'WORK · ' + minsLeft + 'M LEFT',
-              tone: 'work',
-              headline: startsIn > 0 ? 'Scheduled focus starting soon' : 'Scheduled focus block in progress',
-              sub: activeSchedBlock.title + ' (' + activeSchedBlock.startTime + ' – ' + activeSchedBlock.endTime + ')',
-            };
+            if (!isReminderSuppressed('sched-' + activeSchedBlock.id)) {
+              alertCandidate = {
+                alertKey: 'sched:' + activeSchedBlock.id + ':' + todayStr,
+                badge: startsIn > 0 ? 'IN ' + startsIn + 'M' : 'WORK · ' + minsLeft + 'M LEFT',
+                tone: 'work',
+                headline: startsIn > 0 ? 'Scheduled focus starting soon' : 'Scheduled focus block in progress',
+                sub: activeSchedBlock.title + ' (' + activeSchedBlock.startTime + ' – ' + activeSchedBlock.endTime + ')',
+              };
+            }
           } else if (sortedTasks.length > 0) {
             const top = sortedTasks[0];
             const isOverdue = Boolean(top.dueDate && top.dueDate < todayStr);
@@ -921,7 +932,16 @@ async function readWorkspaceSnapshot() {
           }
 
           if (!alertCandidate && sortedTasks.length > 0) {
-            const urgentOrDue = sortedTasks.find((t) => (t.dueDate && t.dueDate <= todayStr) || t.priority === 'urgent' || (todayPlan && todayPlan.mainFocusTaskId === t.id));
+            const urgentOrDue = sortedTasks.find((t) => {
+              if (
+                isReminderSuppressed('task-overdue-' + t.id) ||
+                isReminderSuppressed('task-due-' + t.id) ||
+                isReminderSuppressed('task-focus-' + t.id)
+              ) {
+                return false;
+              }
+              return (t.dueDate && t.dueDate <= todayStr) || t.priority === 'urgent' || (todayPlan && todayPlan.mainFocusTaskId === t.id);
+            });
             if (urgentOrDue) {
               const isOver = Boolean(urgentOrDue.dueDate && urgentOrDue.dueDate < todayStr);
               const isToday = Boolean(urgentOrDue.dueDate && urgentOrDue.dueDate === todayStr);
@@ -1046,16 +1066,6 @@ async function readWorkspaceSnapshot() {
               meta: 'Active now (' + (activeBlock.timeRange || 'Today') + ')',
               href: '/routine',
             });
-          } else if (nextBlock) {
-            pushReminder({
-              kind: 'reminder',
-              id: 'routine-next-' + nextBlock.id,
-              badge: 'ROUTINE',
-              tone: 'work',
-              title: nextBlock.title,
-              meta: 'Up next · ' + (nextBlock.timeRange || 'Today'),
-              href: '/routine',
-            });
           }
 
           sortedTasks.forEach((t) => {
@@ -1083,30 +1093,44 @@ async function readWorkspaceSnapshot() {
           });
 
           schedBlocks.forEach((sb) => {
-            if (sb && sb.id && sb.date === todayStr) {
-              pushReminder({
-                kind: 'reminder',
-                id: 'sched-' + sb.id,
-                badge: 'FOCUS',
-                tone: 'work',
-                title: sb.taskTitle || sb.title || 'Scheduled block',
-                meta: sb.startTime + ' – ' + sb.endTime,
-                href: '/calendar',
-              });
+            if (sb && sb.id && sb.date === todayStr && sb.startTime && sb.endTime) {
+              const [sh, sm] = String(sb.startTime).split(':').map(Number);
+              const [eh, em] = String(sb.endTime).split(':').map(Number);
+              const startMin = sh * 60 + (sm || 0);
+              const endMin = eh * 60 + (em || 0);
+              if (nowMin >= startMin - 10 && nowMin < endMin) {
+                pushReminder({
+                  kind: 'reminder',
+                  id: 'sched-' + sb.id,
+                  badge: 'FOCUS',
+                  tone: 'work',
+                  title: sb.taskTitle || sb.title || 'Scheduled block',
+                  meta: sb.startTime + ' – ' + sb.endTime,
+                  href: '/calendar',
+                });
+              }
             }
           });
 
           calEvents.forEach((ev) => {
             if (ev && ev.id && ev.date === todayStr) {
-              pushReminder({
-                kind: 'reminder',
-                id: 'event-' + ev.id,
-                badge: 'EVENT',
-                tone: 'neutral',
-                title: ev.title || 'Calendar event',
-                meta: ev.startTime || 'Today',
-                href: '/calendar',
-              });
+              let isEventDue = true;
+              if (ev.startTime && /^\d{1,2}:\d{2}/.test(String(ev.startTime))) {
+                const [eh, em] = String(ev.startTime).split(':').map(Number);
+                const evMin = eh * 60 + (em || 0);
+                isEventDue = nowMin >= evMin - 15 && nowMin <= evMin + 120;
+              }
+              if (isEventDue) {
+                pushReminder({
+                  kind: 'reminder',
+                  id: 'event-' + ev.id,
+                  badge: 'EVENT',
+                  tone: 'neutral',
+                  title: ev.title || 'Calendar event',
+                  meta: ev.startTime || 'Today',
+                  href: '/calendar',
+                });
+              }
             }
           });
 
@@ -1191,18 +1215,14 @@ async function readWorkspaceSnapshot() {
           }
 
           const workItemKeys = [];
-          sortedTasks.forEach((t) => workItemKeys.push('t:' + t.id));
-          if (activeBlock) workItemKeys.push('r-active:' + activeBlock.id);
-          blocks.forEach((b) => {
-            if (b && b.id && !completedBlockIds.includes(b.id)) {
-              workItemKeys.push('r:' + b.id);
-            }
-          });
+          if (alertCandidate && alertCandidate.alertKey) {
+            workItemKeys.push('alert:' + alertCandidate.alertKey);
+          }
           reminderItems.forEach((rem) => {
             if (rem && rem.id) workItemKeys.push('rem:' + rem.id);
           });
           const hasUrgentWork = Boolean(
-            sortedTasks.some((t) => (t.dueDate && t.dueDate < todayStr) || t.priority === 'urgent') ||
+            (alertCandidate && alertCandidate.tone === 'urgent') ||
             reminderItems.some((rem) => rem && rem.tone === 'urgent')
           );
 
@@ -1326,7 +1346,7 @@ async function readWorkspaceSnapshot() {
             startupCandidate,
             workItemKeys,
             hasUrgentWork,
-            hasWork: Boolean(primary || reminderItems.length > 0),
+            hasWork: Boolean(alertCandidate || reminderItems.length > 0),
             summary: parts.join(' · '),
           };
         } catch {
