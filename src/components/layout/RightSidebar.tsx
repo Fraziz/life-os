@@ -1,33 +1,25 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Search, Bell } from 'lucide-react';
 
 import { useSearch } from '@/context/SearchContext';
 import { useReminders } from '@/context/ReminderContext';
-import { useTasks } from '@/context/TaskContext';
 import { useCalendar } from '@/context/CalendarContext';
-import { useDailyRoutineReminder } from '@/utils/dailyRoutineReminder';
+import { getTodayDateKey } from '@/utils/dailyRoutineReminder';
 import ThemeOrbButton from './ThemeOrbButton';
 import styles from './RightSidebar.module.css';
 
-interface RightSidebarProps {
-  onOpenWrapUp?: (e: React.MouseEvent) => void;
-  overdueCount?: number;
-}
-
-export default function RightSidebar({ onOpenWrapUp, overdueCount = 0 }: RightSidebarProps) {
+export default function RightSidebar() {
   const { openSearch } = useSearch();
   const { unreadCount } = useReminders();
-  const { tasks } = useTasks();
   const { getDeadlinesForDate, getEventsForDate, getScheduledBlocksForDate } = useCalendar();
-  const dailyRoutine = useDailyRoutineReminder();
 
-  const todayStr = new Date().toISOString().split('T')[0];
-  const [selectedDate, setSelectedDate] = useState<string>(todayStr);
+  const todayStr = getTodayDateKey();
+  const [selectedDate, setSelectedDate] = useState<string>(() => getTodayDateKey());
   const [calendarExpanded, setCalendarExpanded] = useState(false);
-  const [viewDate, setViewDate] = useState<Date>(new Date());
+  const [viewDate, setViewDate] = useState<Date>(() => new Date());
 
   const formatDayDateStr = (y: number, m: number, d: number) => {
     const mm = String(m + 1).padStart(2, '0');
@@ -55,45 +47,33 @@ export default function RightSidebar({ onOpenWrapUp, overdueCount = 0 }: RightSi
   const monthName = viewDate.toLocaleDateString([], { month: 'long', year: 'numeric' });
   const year = viewDate.getFullYear();
   const month = viewDate.getMonth();
-  const firstDayIndex = new Date(year, month, 1).getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-  const calendarDays: (number | null)[] = [];
-  for (let i = 0; i < firstDayIndex; i++) calendarDays.push(null);
-  for (let d = 1; d <= daysInMonth; d++) calendarDays.push(d);
-
-  const isToday = (d: number | null) => {
-    if (!d) return false;
-    const today = new Date();
-    return (
-      d === today.getDate() && month === today.getMonth() && year === today.getFullYear()
-    );
-  };
-
-  const completedTodayCount = tasks.filter((t) => {
-    if (t.status !== 'done') return false;
-    if (t.completedAt) return t.completedAt.split('T')[0] === todayStr;
-    if (t.updatedAt) return t.updatedAt.split('T')[0] === todayStr;
-    return false;
-  }).length;
-  const dueOrActiveToday = tasks.filter(
-    (t) => t.status !== 'done' && (t.dueDate === todayStr || t.tags?.includes('do-it-now'))
-  ).length;
-  const totalTodayTarget = Math.max(
-    1,
-    completedTodayCount + dueOrActiveToday + dailyRoutine.totalCount
-  );
-  const doneTodayTarget = completedTodayCount + dailyRoutine.completedCount;
-  const rhythmPercent = Math.min(100, Math.round((doneTodayTarget / totalTodayTarget) * 100));
+  const calendarDays = useMemo(() => {
+    const firstDayIndex = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const cells: (number | null)[] = [];
+    for (let i = 0; i < firstDayIndex; i++) cells.push(null);
+    for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+    return cells;
+  }, [year, month]);
 
   const hasNotifications = unreadCount > 0;
   const bellTooltip = hasNotifications
     ? `${unreadCount} unread notification${unreadCount === 1 ? '' : 's'}`
     : 'Notifications';
 
-  const selectedDeadlines = getDeadlinesForDate(selectedDate);
-  const selectedEvents = getEventsForDate(selectedDate);
-  const selectedBlocks = getScheduledBlocksForDate(selectedDate);
+  const selectedDeadlines = useMemo(
+    () => getDeadlinesForDate(selectedDate),
+    [getDeadlinesForDate, selectedDate]
+  );
+  const selectedEvents = useMemo(
+    () => getEventsForDate(selectedDate),
+    [getEventsForDate, selectedDate]
+  );
+  const selectedBlocks = useMemo(
+    () => getScheduledBlocksForDate(selectedDate),
+    [getScheduledBlocksForDate, selectedDate]
+  );
   const totalSelectedMarks =
     selectedDeadlines.length + selectedEvents.length + selectedBlocks.length;
 
@@ -139,7 +119,7 @@ export default function RightSidebar({ onOpenWrapUp, overdueCount = 0 }: RightSi
 
       {/* ── Schedule & Collapsible Month Grid ── */}
       <div className={styles.widgetCard}>
-        <div className={styles.calendarHeader} style={{ marginBottom: 4 }}>
+        <div className={styles.calendarHeader}>
           <span className={styles.calendarTitle}>Schedule</span>
           <button
             type="button"
@@ -152,7 +132,7 @@ export default function RightSidebar({ onOpenWrapUp, overdueCount = 0 }: RightSi
         </div>
 
         {calendarExpanded && (
-          <div style={{ marginTop: 8, marginBottom: 6 }}>
+          <div className={styles.monthCollapseWrap}>
             <div className={styles.monthNavRow}>
               <span className={styles.monthName}>{monthName}</span>
               <div className={styles.navArrows}>
@@ -192,7 +172,7 @@ export default function RightSidebar({ onOpenWrapUp, overdueCount = 0 }: RightSi
                 const hasEvent = getEventsForDate(dayDateStr).length > 0;
                 const hasBlock = getScheduledBlocksForDate(dayDateStr).length > 0;
                 const isSelected = dayDateStr === selectedDate;
-                const active = isToday(d);
+                const active = dayDateStr === todayStr;
 
                 return (
                   <div
@@ -330,56 +310,6 @@ export default function RightSidebar({ onOpenWrapUp, overdueCount = 0 }: RightSi
             Open Calendar
           </Link>
         </div>
-      </div>
-
-      {/* ── Quiet Daily Rhythm ── */}
-      <div className={styles.momentumCard}>
-        <div className={styles.momentumHeader}>
-          <span className={styles.momentumTitle}>Daily Rhythm</span>
-          <span className={styles.momentumBadge}>
-            {completedTodayCount} done · {dailyRoutine.completedCount}/{dailyRoutine.totalCount}{' '}
-            routine
-          </span>
-        </div>
-
-        <div className={styles.momentumProgressTrack}>
-          <div
-            className={styles.momentumProgressFill}
-            style={{ width: `${rhythmPercent}%` }}
-          />
-        </div>
-
-        {overdueCount > 0 && (
-          <Link
-            href="/reset"
-            className={styles.shortcutLinkItem}
-            style={{
-              background: 'var(--color-surface-2)',
-              border: '1px solid var(--color-border-subtle)',
-              padding: '8px 12px',
-            }}
-          >
-            <span>{overdueCount} from earlier · Mental Reset</span>
-          </Link>
-        )}
-
-        {onOpenWrapUp && (
-          <button
-            type="button"
-            onClick={onOpenWrapUp}
-            className={styles.shortcutLinkItem}
-            style={{
-              width: '100%',
-              background: 'var(--color-control-bg, var(--color-surface))',
-              border: '1px solid var(--color-border)',
-              padding: '8px 12px',
-              cursor: 'pointer',
-              fontFamily: 'inherit',
-            }}
-          >
-            <span>Wrap up day</span>
-          </button>
-        )}
       </div>
     </aside>
   );

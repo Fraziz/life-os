@@ -167,7 +167,7 @@ export default function DailyRoutineChecklist() {
         } else {
           localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(resolvedToday));
         }
-      } catch {}
+      } catch { }
 
       setTodayProgress(resolvedToday);
       const latestHistory = readRoutineHistory();
@@ -225,7 +225,7 @@ export default function DailyRoutineChecklist() {
       } else {
         setStartedAtKey(null);
       }
-    } catch {}
+    } catch { }
     notifyDailyRoutineUpdated();
   };
 
@@ -246,7 +246,7 @@ export default function DailyRoutineChecklist() {
       try {
         localStorage.setItem(ROUTINE_STARTED_AT_KEY, targetDate);
         setStartedAtKey(targetDate);
-      } catch {}
+      } catch { }
     }
 
     if (targetDate === todayKey) {
@@ -258,7 +258,7 @@ export default function DailyRoutineChecklist() {
       setTodayProgress(nextToday);
       try {
         localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(nextToday));
-      } catch {}
+      } catch { }
     }
     notifyDailyRoutineUpdated();
   };
@@ -384,13 +384,13 @@ export default function DailyRoutineChecklist() {
       const updated = blocks.map((b) =>
         b.id === editingBlock.id
           ? {
-              ...b,
-              timeRange,
-              title,
-              subLabel: formSubLabel.trim() || undefined,
-              steps,
-              ...parsedTimes,
-            }
+            ...b,
+            timeRange,
+            title,
+            subLabel: formSubLabel.trim() || undefined,
+            steps,
+            ...parsedTimes,
+          }
           : b
       );
       persistBlocks(updated, false);
@@ -467,15 +467,15 @@ export default function DailyRoutineChecklist() {
     const cells: Array<
       | { kind: 'blank'; key: string }
       | {
-          kind: 'day';
-          key: string;
-          dateKey: string;
-          dayNumber: number;
-          mark: ReturnType<typeof evaluateRoutineDayMark>['mark'];
-          completedCount: number;
-          totalCount: number;
-          isFuture: boolean;
-        }
+        kind: 'day';
+        key: string;
+        dateKey: string;
+        dayNumber: number;
+        mark: ReturnType<typeof evaluateRoutineDayMark>['mark'];
+        completedCount: number;
+        totalCount: number;
+        isFuture: boolean;
+      }
     > = [];
 
     for (let i = 0; i < startWeekday; i++) {
@@ -601,10 +601,10 @@ export default function DailyRoutineChecklist() {
         <section className={styles.starterCard} aria-label="Set up your daily routine">
           <div className={styles.starterTop}>
             <div className={styles.starterCopy}>
-              <span className={styles.starterEyebrow}>Daily Rhythm Setup</span>
+              <span className={styles.starterEyebrow}>Daily Routine Setup</span>
               <h2 className={styles.starterHeading}>Start with an example routine or build your own</h2>
               <p className={styles.starterDesc}>
-                Use our structured 9-block daily rhythm as a ready-made foundation—you can edit, reorder,
+                Use our structured 9-block daily schedule as a ready-made foundation—you can edit, reorder,
                 or delete any block anytime—or start from a blank schedule. Your personal Routine
                 Consistency Calendar unlocks automatically the day you begin.
               </p>
@@ -704,9 +704,8 @@ export default function DailyRoutineChecklist() {
                 return (
                   <article
                     key={block.id}
-                    className={`${styles.blockCard} ${isNow ? styles.blockCardNow : ''} ${
-                      isDone ? styles.blockCardDone : ''
-                    }`}
+                    className={`${styles.blockCard} ${isNow ? styles.blockCardNow : ''} ${isDone ? styles.blockCardDone : ''
+                      }`}
                   >
                     <div className={styles.blockHeader}>
                       <div className={styles.blockHeaderLeft}>
@@ -737,11 +736,11 @@ export default function DailyRoutineChecklist() {
                         {isViewingToday &&
                           !isDone &&
                           (activeTargetType === 'routine' &&
-                          activeRoutineBlock?.id === block.id &&
-                          (focusIsRunning ||
-                            focusSecondsElapsed > 0 ||
-                            (focusDurationSeconds > 0 &&
-                              focusSecondsRemaining < focusDurationSeconds)) ? (
+                            activeRoutineBlock?.id === block.id &&
+                            (focusIsRunning ||
+                              focusSecondsElapsed > 0 ||
+                              (focusDurationSeconds > 0 &&
+                                focusSecondsRemaining < focusDurationSeconds)) ? (
                             <>
                               <button
                                 type="button"
@@ -852,16 +851,14 @@ export default function DailyRoutineChecklist() {
                 </div>
                 <ChevronDown
                   size={16}
-                  className={`${styles.calendarChevron} ${
-                    mobileCalendarOpen ? styles.calendarChevronOpen : ''
-                  }`}
+                  className={`${styles.calendarChevron} ${mobileCalendarOpen ? styles.calendarChevronOpen : ''
+                    }`}
                 />
               </button>
 
               <div
-                className={`${styles.calendarBody} ${
-                  mobileCalendarOpen ? styles.calendarBodyOpen : ''
-                }`}
+                className={`${styles.calendarBody} ${mobileCalendarOpen ? styles.calendarBodyOpen : ''
+                  }`}
               >
                 <div className={styles.calendarTopRow}>
                   <span className={styles.calendarCardTitleDesktop}>Routine Map</span>
@@ -933,23 +930,23 @@ export default function DailyRoutineChecklist() {
                       cell.mark === 'done'
                         ? styles.calDayDone
                         : cell.mark === 'partial'
-                        ? styles.calDayPartial
-                        : cell.mark === 'missed'
-                        ? styles.calDayMissed
-                        : cell.mark === 'today_pending'
-                        ? styles.calDayTodayPending
-                        : styles.calDayUntracked;
+                          ? styles.calDayPartial
+                          : cell.mark === 'missed'
+                            ? styles.calDayMissed
+                            : cell.mark === 'today_pending'
+                              ? styles.calDayTodayPending
+                              : styles.calDayUntracked;
 
                     const statusTitle =
                       cell.mark === 'done'
                         ? `${formatHumanDate(cell.dateKey)}: Done (${cell.completedCount}/${cell.totalCount})`
                         : cell.mark === 'partial'
-                        ? `${formatHumanDate(cell.dateKey)}: Partial (${cell.completedCount}/${cell.totalCount})`
-                        : cell.mark === 'missed'
-                        ? `${formatHumanDate(cell.dateKey)}: Missed (0/${cell.totalCount})`
-                        : isTodayCell
-                        ? `Today (${cell.completedCount}/${cell.totalCount})`
-                        : formatHumanDate(cell.dateKey);
+                          ? `${formatHumanDate(cell.dateKey)}: Partial (${cell.completedCount}/${cell.totalCount})`
+                          : cell.mark === 'missed'
+                            ? `${formatHumanDate(cell.dateKey)}: Missed (0/${cell.totalCount})`
+                            : isTodayCell
+                              ? `Today (${cell.completedCount}/${cell.totalCount})`
+                              : formatHumanDate(cell.dateKey);
 
                     return (
                       <button
@@ -960,9 +957,8 @@ export default function DailyRoutineChecklist() {
                         title={statusTitle}
                         aria-label={statusTitle}
                         aria-pressed={isSelected}
-                        className={`${styles.calDayBtn} ${markClass} ${
-                          isSelected ? styles.calDaySelected : ''
-                        }`}
+                        className={`${styles.calDayBtn} ${markClass} ${isSelected ? styles.calDaySelected : ''
+                          }`}
                       >
                         <span className={styles.calDayNum}>{cell.dayNumber}</span>
                         <span className={styles.calDayIndicator} aria-hidden="true">
@@ -1002,25 +998,24 @@ export default function DailyRoutineChecklist() {
                       {isViewingToday ? 'Today' : formatHumanDate(selectedDate)}
                     </strong>
                     <span
-                      className={`${styles.selectedDayStatusBadge} ${
-                        selectedDayEval.mark === 'done'
-                          ? styles.statusBadgeDone
-                          : selectedDayEval.mark === 'partial'
+                      className={`${styles.selectedDayStatusBadge} ${selectedDayEval.mark === 'done'
+                        ? styles.statusBadgeDone
+                        : selectedDayEval.mark === 'partial'
                           ? styles.statusBadgePartial
                           : selectedDayEval.mark === 'missed'
-                          ? styles.statusBadgeMissed
-                          : styles.statusBadgeNeutral
-                      }`}
+                            ? styles.statusBadgeMissed
+                            : styles.statusBadgeNeutral
+                        }`}
                     >
                       {selectedDayEval.mark === 'done'
                         ? 'Done'
                         : selectedDayEval.mark === 'partial'
-                        ? 'Partial'
-                        : selectedDayEval.mark === 'missed'
-                        ? 'Missed'
-                        : isViewingToday
-                        ? 'In Progress'
-                        : 'Before Start'}
+                          ? 'Partial'
+                          : selectedDayEval.mark === 'missed'
+                            ? 'Missed'
+                            : isViewingToday
+                              ? 'In Progress'
+                              : 'Before Start'}
                     </span>
                   </div>
                   <p className={styles.selectedDayHint}>

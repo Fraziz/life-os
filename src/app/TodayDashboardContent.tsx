@@ -18,7 +18,10 @@ import {
   playSubtaskTick,
   triggerDopamineBurst,
 } from '@/utils/soundAndDopamine';
-import { useDailyRoutineReminder } from '@/utils/dailyRoutineReminder';
+import {
+  getTodayDateKey,
+  useDailyRoutineReminder,
+} from '@/utils/dailyRoutineReminder';
 import { formatTagLabel } from '@/utils/tagUtils';
 import RightSidebar from '@/components/layout/RightSidebar';
 
@@ -77,13 +80,16 @@ export default function TodayDashboardContent() {
     return () => window.removeEventListener('life_os_featured_book_changed', onBookChanged);
   }, []);
 
-  const currentReadingDoc =
-    (featuredBookId ? docs.find((d) => d.id === featuredBookId) : null) ||
-    docs.find((d) => d.readStatus === 'reading') ||
-    docs.find((d) => (d.readProgress || 0) > 0 && (d.readProgress || 0) < 100) ||
-    docs.find((d) => d.isPinned) ||
-    docs.find((d) => !d.id.startsWith('doc-sariling-mundo') && !d.id.startsWith('doc-life-os')) ||
-    docs[0];
+  const currentReadingDoc = useMemo(
+    () =>
+      (featuredBookId ? docs.find((d) => d.id === featuredBookId) : null) ||
+      docs.find((d) => d.readStatus === 'reading') ||
+      docs.find((d) => (d.readProgress || 0) > 0 && (d.readProgress || 0) < 100) ||
+      docs.find((d) => d.isPinned) ||
+      docs.find((d) => !d.id.startsWith('doc-sariling-mundo') && !d.id.startsWith('doc-life-os')) ||
+      docs[0],
+    [docs, featuredBookId]
+  );
 
   const handleSelectFeaturedBook = (id: string) => {
     setFeaturedBookId(id);
@@ -110,31 +116,34 @@ export default function TodayDashboardContent() {
     handleSelectFeaturedBook(created.id);
   };
 
-  const filteredPickerDocs = [...docs]
-    .filter(
-      (d) =>
-        !bookSearchQuery.trim() ||
-        d.title.toLowerCase().includes(bookSearchQuery.toLowerCase()) ||
-        (Array.isArray(d.tags) &&
-          d.tags.some((t) => t.toLowerCase().includes(bookSearchQuery.toLowerCase())))
-    )
-    .sort((a, b) => {
-      if (a.id === featuredBookId) return -1;
-      if (b.id === featuredBookId) return 1;
-      const aReading = a.readStatus === 'reading' || (a.readProgress || 0) > 0;
-      const bReading = b.readStatus === 'reading' || (b.readProgress || 0) > 0;
-      if (aReading && !bReading) return -1;
-      if (!aReading && bReading) return 1;
-      const aIsCustom = !a.id.startsWith('doc-sariling-mundo') && !a.id.startsWith('doc-life-os');
-      const bIsCustom = !b.id.startsWith('doc-sariling-mundo') && !b.id.startsWith('doc-life-os');
-      if (aIsCustom && !bIsCustom) return -1;
-      if (!aIsCustom && bIsCustom) return 1;
-      if (a.isPinned && !b.isPinned) return -1;
-      if (!a.isPinned && b.isPinned) return 1;
-      const timeA = new Date(a.updatedAt || a.createdAt || 0).getTime();
-      const timeB = new Date(b.updatedAt || b.createdAt || 0).getTime();
-      return timeB - timeA;
-    });
+  const filteredPickerDocs = useMemo(() => {
+    if (!bookPickerOpen) return [];
+    const q = bookSearchQuery.trim().toLowerCase();
+    return [...docs]
+      .filter(
+        (d) =>
+          !q ||
+          d.title.toLowerCase().includes(q) ||
+          (Array.isArray(d.tags) && d.tags.some((t) => t.toLowerCase().includes(q)))
+      )
+      .sort((a, b) => {
+        if (a.id === featuredBookId) return -1;
+        if (b.id === featuredBookId) return 1;
+        const aReading = a.readStatus === 'reading' || (a.readProgress || 0) > 0;
+        const bReading = b.readStatus === 'reading' || (b.readProgress || 0) > 0;
+        if (aReading && !bReading) return -1;
+        if (!aReading && bReading) return 1;
+        const aIsCustom = !a.id.startsWith('doc-sariling-mundo') && !a.id.startsWith('doc-life-os');
+        const bIsCustom = !b.id.startsWith('doc-sariling-mundo') && !b.id.startsWith('doc-life-os');
+        if (aIsCustom && !bIsCustom) return -1;
+        if (!aIsCustom && bIsCustom) return 1;
+        if (a.isPinned && !b.isPinned) return -1;
+        if (!a.isPinned && b.isPinned) return 1;
+        const timeA = new Date(a.updatedAt || a.createdAt || 0).getTime();
+        const timeB = new Date(b.updatedAt || b.createdAt || 0).getTime();
+        return timeB - timeA;
+      });
+  }, [docs, bookPickerOpen, bookSearchQuery, featuredBookId]);
 
   // ── Modals & Progressive Disclosure State ─────────────────────
   const [briefingModalOpen, setBriefingModalOpen] = useState(false);
@@ -213,7 +222,7 @@ export default function TodayDashboardContent() {
     settings?.profile?.displayName ||
     user?.displayName ||
     (user?.email ? user.email.split('@')[0] : 'there');
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getTodayDateKey();
 
   // ── Functional ADHD Energy Regulator ──────────────────────────
   const [energyLevel, setEnergyLevel] = useState<'low' | 'normal' | 'high'>('normal');
@@ -485,7 +494,10 @@ export default function TodayDashboardContent() {
     return { shortContext };
   };
 
-  const tasksDoneTotal = tasks.filter((t) => t.status === 'done').length;
+  const tasksDoneTotal = useMemo(
+    () => tasks.filter((t) => t.status === 'done').length,
+    [tasks]
+  );
   const readingTitle = currentReadingDoc?.title || 'Books & Notes';
   const nextMicroStep = primaryTask?.subtasks?.find((s) => !s.completed) || null;
 
@@ -1151,14 +1163,7 @@ export default function TodayDashboardContent() {
         )}
       </div>
 
-      <RightSidebar
-        onOpenWrapUp={(e) => {
-          setWrapUpOpen(true);
-          playSuccessChime();
-          triggerDopamineBurst(e.clientX, e.clientY);
-        }}
-        overdueCount={overdueCount}
-      />
+      <RightSidebar />
 
       {/* Evening Shutdown & Wrap Up Day Modal */}
       {wrapUpOpen && (
