@@ -265,11 +265,22 @@ export default function CommandPalette() {
       },
     },
     {
+      id: 'nav-reset',
+      category: 'Navigation',
+      title: 'Reset & Review — Mental Reset',
+      subtitle: '/reset',
+      keywords: ['mental reset', 'overwhelm', 'calm', 'triage', 'clear head'],
+      onSelect: () => {
+        router.push('/reset');
+        closePalette();
+      },
+    },
+    {
       id: 'nav-review',
       category: 'Navigation',
-      title: 'Weekly Review',
+      title: 'Reset & Review — Weekly Review',
       subtitle: '/review',
-      keywords: ['reflection', 'progress'],
+      keywords: ['weekly review', 'reflection', 'progress', 'wins'],
       onSelect: () => {
         router.push('/review');
         closePalette();

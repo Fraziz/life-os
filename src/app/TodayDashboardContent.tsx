@@ -615,7 +615,7 @@ export default function TodayDashboardContent() {
                     className={styles.assistDropdownItem}
                     onClick={() => setAssistMenuOpen(false)}
                   >
-                    <span>Compassion Reset</span>
+                    <span>Mental Reset</span>
                     {overdueCount > 0 && (
                       <span className={styles.assistCountPill}>{overdueCount}</span>
                     )}
