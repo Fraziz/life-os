@@ -36,7 +36,6 @@ import SelectCheckbox, { shouldToggleSelectionOnCardClick } from '@/components/u
 import MasonryGrid from '@/components/ui/MasonryGrid';
 import EntityFiles from '@/components/files/EntityFiles';
 import PageSkeleton from '@/components/ui/PageSkeleton';
-import AdhdHierarchyModal from '@/components/guidance/AdhdHierarchyModal';
 import { playSuccessChime } from '@/utils/soundAndDopamine';
 import AutoLinkText from '@/components/ui/AutoLinkText';
 
@@ -818,8 +817,7 @@ export default function ProjectsPage() {
   const { dreams } = useDreams();
   const { addTask, tasks } = useTasks();
 
-  // ADHD Guidance & 1-Click Bridges
-  const [adhdGuideOpen, setAdhdGuideOpen] = useState(false);
+  // 1-Click Bridges
   const [quickBridgeTask, setQuickBridgeTask] = useState<Project | null>(null);
   const [bridgeTaskTitle, setBridgeTaskTitle] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -995,14 +993,6 @@ export default function ProjectsPage() {
           <h1 className={styles.title}>Projects &amp; Execution</h1>
         </div>
         <div className={styles.headerActions}>
-          <button
-            type="button"
-            className={styles.btnAdhdGuide}
-            onClick={() => setAdhdGuideOpen(true)}
-            title="ADHD 4-Level Guide: How Dreams, Goals, Projects, and Tasks work together"
-          >
-            4-Level Guide
-          </button>
           <button className={styles.btnCreate} onClick={openCreateModal}>
             <Plus size={18} /> New Project
           </button>
@@ -1410,12 +1400,6 @@ export default function ProjectsPage() {
           <span>{toastMessage}</span>
         </div>
       )}
-
-      {/* ── ADHD 4-Level Guide Modal ── */}
-      <AdhdHierarchyModal
-        isOpen={adhdGuideOpen}
-        onClose={() => setAdhdGuideOpen(false)}
-      />
 
       {/* ── Professional Bulk Action Bar ── */}
       <BulkActionBar

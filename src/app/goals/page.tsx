@@ -40,7 +40,6 @@ import MasonryGrid from '@/components/ui/MasonryGrid';
 import EntityFiles from '@/components/files/EntityFiles';
 import PageSkeleton from '@/components/ui/PageSkeleton';
 import PairedPageSwitcher from '@/components/layout/PairedPageSwitcher';
-import AdhdHierarchyModal from '@/components/guidance/AdhdHierarchyModal';
 
 const GOALS_VISION_TABS = [
   { label: 'Goals', href: '/goals' },
@@ -76,8 +75,7 @@ export default function GoalsPage() {
   const { settings } = useSettings();
   const { confirm: confirmDialog } = useConfirm();
 
-  // ADHD Guidance & 1-Click Bridges
-  const [adhdGuideOpen, setAdhdGuideOpen] = useState(false);
+  // 1-Click Bridges
   const [quickBridge, setQuickBridge] = useState<{
     type: 'project' | 'task';
     goal: Goal;
@@ -310,14 +308,6 @@ export default function GoalsPage() {
         </div>
 
         <div className={styles.headerActions}>
-          <button
-            type="button"
-            className={styles.btnAdhdGuide}
-            onClick={() => setAdhdGuideOpen(true)}
-            title="ADHD 4-Level Guide: How Dreams, Goals, Projects, and Tasks work together"
-          >
-            4-Level Guide
-          </button>
           <button className={styles.btnCreate} onClick={openCreateModal}>
             <Plus size={18} /> New Goal
           </button>
@@ -1001,12 +991,6 @@ export default function GoalsPage() {
           <span>{toastMessage}</span>
         </div>
       )}
-
-      {/* ── ADHD 4-Level Guide Modal ── */}
-      <AdhdHierarchyModal
-        isOpen={adhdGuideOpen}
-        onClose={() => setAdhdGuideOpen(false)}
-      />
 
       {/* ── Professional Bulk Action Bar ── */}
       <BulkActionBar

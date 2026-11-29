@@ -43,7 +43,6 @@ import { formatTagLabel } from '@/utils/tagUtils';
 import styles from './page.module.css';
 import EntityFiles from '@/components/files/EntityFiles';
 import PageSkeleton from '@/components/ui/PageSkeleton';
-import AdhdHierarchyModal from '@/components/guidance/AdhdHierarchyModal';
 import AutoLinkText from '@/components/ui/AutoLinkText';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import BulkActionBar from '@/components/ui/BulkActionBar';
@@ -101,7 +100,6 @@ export default function TasksPage() {
   const [quickStatus, setQuickStatus] = useState<TaskStatus>('todo');
   const [quickProjectId, setQuickProjectId] = useState<string>('');
   const [quickGoalId, setQuickGoalId] = useState<string>('');
-  const [adhdGuideOpen, setAdhdGuideOpen] = useState(false);
 
   // Filters & Views
   const [projectFilter, setProjectFilter] = useState<string>('all');
@@ -989,14 +987,6 @@ export default function TasksPage() {
         </div>
 
         <div className={styles.headerActions}>
-          <button
-            type="button"
-            className={styles.btnAdhdGuide}
-            onClick={() => setAdhdGuideOpen(true)}
-            title="ADHD 4-Level Guide: How Dreams, Goals, Projects, and Tasks work together"
-          >
-            4-Level Guide
-          </button>
           <button className={styles.quickAddBtn} onClick={openCreateModal}>
             <Plus size={16} /> Detailed Task
           </button>
@@ -1962,12 +1952,6 @@ export default function TasksPage() {
           </div>
         </div>
       )}
-
-      {/* ── ADHD 4-Level Guide Modal ── */}
-      <AdhdHierarchyModal
-        isOpen={adhdGuideOpen}
-        onClose={() => setAdhdGuideOpen(false)}
-      />
 
       {/* ── Safe In-App Confirmation Modal ── */}
       {confirmDialog && (
