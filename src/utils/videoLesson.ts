@@ -404,7 +404,7 @@ export function generateVideoBlockHtml(options: VideoBlockRenderOptions): string
     } else {
       innerMediaHtml = `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;gap:12px;background:var(--color-surface-2);">
         <p style="margin:0;font-size:0.875rem;color:var(--color-text-secondary);">${platformName} video is ready to watch.</p>
-        <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;background:var(--color-accent);color:#fff;border-radius:6px;font-size:0.8125rem;font-weight:600;text-decoration:none;">Open ${platformName} Video ↗</a>
+        <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;background:var(--color-accent);color:var(--color-text-inverse);border-radius:6px;font-size:0.8125rem;font-weight:600;text-decoration:none;">Open ${platformName} Video ↗</a>
       </div>`;
     }
   }

@@ -115,6 +115,7 @@ a.summaryPill:active {
 
 .summaryPillOptimize:hover,
 .summaryPillBriefing:hover {
+  background: var(--color-surface-hover);
   border-color: var(--color-border-focus);
 }
 

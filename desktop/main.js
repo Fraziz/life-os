@@ -598,7 +598,7 @@ function positionAndResizeBubble(cfg) {
     positionPopoverNextToBubble(pb.width, pb.height);
   }
   if (toastWindow && !toastWindow.isDestroyed() && toastWindow.isVisible()) {
-    positionWindowNextToBubble(toastWindow, 318, 124);
+    positionWindowNextToBubble(toastWindow, 356, 164);
   }
   sendBubbleState();
 }
@@ -1452,7 +1452,7 @@ function positionPopoverNextToBubble() {
     : { x: 0, y: 200, width: 32, height: 84 };
   const display = screen.getDisplayNearestPoint({ x: bubbleBounds.x, y: bubbleBounds.y });
   const wa = display.workArea;
-  const width = 364;
+  const width = 404;
   const height = Math.max(420, Math.min(680, wa.height - 24));
   const gap = 8;
   const bubbleCenterX = bubbleBounds.x + bubbleBounds.width / 2;
@@ -1476,8 +1476,8 @@ function positionPopoverNextToBubble() {
 
 function createToastWindow() {
   toastWindow = new BrowserWindow({
-    width: 318,
-    height: 124,
+    width: 356,
+    height: 164,
     frame: false,
     transparent: true,
     resizable: false,
@@ -1536,7 +1536,7 @@ function showOutsideToast(payload) {
     createToastWindow();
   }
   currentAlertKey = payload.alertKey || null;
-  positionWindowNextToBubble(toastWindow, 318, 124);
+  positionWindowNextToBubble(toastWindow, 356, 164);
   toastWindow.showInactive();
   const deliver = () => {
     if (toastWindow && !toastWindow.isDestroyed()) {
@@ -1603,7 +1603,7 @@ async function evaluateAndNotifyAlerts(force = false, options = {}) {
 
 function createPopoverWindow() {
   popoverWindow = new BrowserWindow({
-    width: 364,
+    width: 404,
     height: 620,
     frame: false,
     transparent: true,

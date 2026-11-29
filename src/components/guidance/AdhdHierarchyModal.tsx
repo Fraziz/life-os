@@ -69,7 +69,7 @@ export default function AdhdHierarchyModal({ isOpen, onClose }: AdhdHierarchyMod
           {/* 4 Cards Grid */}
           <div className={styles.levelsGrid}>
             {/* Level 1: Dream */}
-            <div className={styles.levelCard} style={{ '--level-color': '#a855f7' } as React.CSSProperties}>
+            <div className={styles.levelCard} style={{ '--level-color': 'var(--color-accent)' } as React.CSSProperties}>
               <div className={styles.cardHead}>
                 <div className={styles.cardTitle} style={{ color: 'var(--color-accent)' }}>
                   Dream
@@ -91,7 +91,7 @@ export default function AdhdHierarchyModal({ isOpen, onClose }: AdhdHierarchyMod
             </div>
 
             {/* Level 2: Goal */}
-            <div className={styles.levelCard} style={{ '--level-color': '#f59e0b' } as React.CSSProperties}>
+            <div className={styles.levelCard} style={{ '--level-color': 'var(--color-warning)' } as React.CSSProperties}>
               <div className={styles.cardHead}>
                 <div className={styles.cardTitle} style={{ color: 'var(--color-warning)' }}>
                   Goal
@@ -135,7 +135,7 @@ export default function AdhdHierarchyModal({ isOpen, onClose }: AdhdHierarchyMod
             </div>
 
             {/* Level 4: Task */}
-            <div className={styles.levelCard} style={{ '--level-color': '#10b981' } as React.CSSProperties}>
+            <div className={styles.levelCard} style={{ '--level-color': 'var(--color-success)' } as React.CSSProperties}>
               <div className={styles.cardHead}>
                 <div className={styles.cardTitle} style={{ color: 'var(--color-success)' }}>
                   Task
