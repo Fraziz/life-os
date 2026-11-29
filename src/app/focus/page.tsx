@@ -2,7 +2,9 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
+  ArrowLeft,
   Play,
   Pause,
   RotateCcw,
@@ -122,6 +124,7 @@ const SOUNDSCAPES: { id: AmbientSoundType; title: string; subtitle: string; icon
 ];
 
 export default function FocusPage() {
+  const router = useRouter();
   const {
     activeTask,
     activeDoc,
@@ -138,6 +141,7 @@ export default function FocusPage() {
     startTimer,
     pauseTimer,
     resetTimer,
+    deferSession,
     finishSession,
     selectFocusTask,
     selectFocusRoutine,
@@ -225,6 +229,36 @@ export default function FocusPage() {
   // ADHD Superpowers state
   const [ambientSound, setAmbientSound] = useState<AmbientSoundType>('off');
   const [ambientVol, setAmbientVol] = useState(0.35);
+
+  const backDestination =
+    activeTargetType === 'routine'
+      ? '/routine'
+      : activeTargetType === 'knowledge'
+      ? '/knowledge'
+      : '/';
+
+  const backLabel =
+    activeTargetType === 'routine'
+      ? 'Back to Routine'
+      : activeTargetType === 'knowledge'
+      ? 'Back to Library'
+      : 'Back';
+
+  const handleGoBack = () => {
+    router.push(backDestination);
+  };
+
+  const handleNotNow = () => {
+    if (ambientSound !== 'off') {
+      stopAmbientSound();
+      setAmbientSound('off');
+    }
+    if (isZenMode) {
+      toggleZenMode();
+    }
+    deferSession();
+    router.push(backDestination);
+  };
   const [parkingLotInput, setParkingLotInput] = useState('');
   const [parkedNotice, setParkedNotice] = useState(false);
   const [zenParkOpen, setZenParkOpen] = useState(false);
@@ -1077,7 +1111,16 @@ export default function FocusPage() {
       {!isZenMode && (
         <header className={`${styles.header} ${activeDoc && focusViewMode === 'book' ? styles.headerCompact : ''}`}>
           <div className={styles.titleArea}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className={styles.btnHeaderBack}
+                onClick={handleGoBack}
+                title={`Return (${backLabel})`}
+              >
+                <ArrowLeft size={14} />
+                <span>{backLabel}</span>
+              </button>
               <h1 className={styles.title}>Focus Mode</h1>
               {activeDoc && (
                 <span className={styles.toastSaved}>
@@ -1107,6 +1150,15 @@ export default function FocusPage() {
                 </button>
               </div>
             )}
+
+            <button
+              type="button"
+              className={styles.btnHeaderNotNow}
+              onClick={handleNotNow}
+              title="Step away without completing or logging this session"
+            >
+              <span>Not Now</span>
+            </button>
 
             <button
               className={styles.btnZen}
@@ -1722,6 +1774,14 @@ export default function FocusPage() {
                 >
                   Finish
                 </button>
+                <button
+                  type="button"
+                  className={styles.btnDefer}
+                  onClick={handleNotNow}
+                  title="Step away and return without logging"
+                >
+                  Not Now
+                </button>
               </div>
 
               {/* Zen Mode Inline Distraction Parking Lot */}
@@ -1855,6 +1915,14 @@ export default function FocusPage() {
                     onClick={() => setFinishModalOpen(true)}
                   >
                     Finish
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.bookUtilityBtn}
+                    onClick={handleNotNow}
+                    title="Step away without completing"
+                  >
+                    Not Now
                   </button>
                 </div>
               </div>
@@ -2124,6 +2192,25 @@ export default function FocusPage() {
                   >
                     Finish & Log
                   </button>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                    <button
+                      type="button"
+                      className={styles.sideActionBtn}
+                      onClick={handleGoBack}
+                      title="Return to previous view while keeping timer state"
+                    >
+                      {backLabel}
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.sideActionBtn}
+                      onClick={handleNotNow}
+                      title="Cancel active focus timer and step away without logging"
+                    >
+                      Not Now
+                    </button>
+                  </div>
                 </div>
               </div>
 

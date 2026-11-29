@@ -55,6 +55,7 @@ interface FocusContextType {
   startTimer: () => void;
   pauseTimer: () => void;
   resetTimer: () => void;
+  deferSession: () => void;
   finishSession: (notes?: string, markTaskCompleted?: boolean) => void;
   selectFocusTask: (task: Task | null, customTitle?: string, options?: { autoStart?: boolean }) => void;
   selectFocusRoutine: (block: RoutineBlock | null, options?: { autoStart?: boolean }) => void;
@@ -515,6 +516,41 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  const deferSession = () => {
+    stopTimerAlarm();
+    const prefPomo = settings?.focusPreferences?.pomodoroDuration || 25;
+    const dur = prefPomo * 60;
+    const now = Date.now();
+
+    setActiveTask(null);
+    setActiveDoc(null);
+    setActiveRoutineBlock(null);
+    setActiveTargetType('task');
+    setCustomTaskTitle('Focus Session');
+    setMode('pomodoro');
+    setTimerDurationSeconds(dur);
+    setSecondsRemaining(dur);
+    setSecondsElapsed(0);
+    setIsRunning(false);
+    setHydratedActiveFocus(true);
+
+    persistLiveFocus({
+      targetType: 'task',
+      targetId: null,
+      targetTitle: 'Focus Session',
+      targetTimeRange: undefined,
+      mode: 'pomodoro',
+      durationSeconds: dur,
+      isRunning: false,
+      endTimeMs: null,
+      pausedSecondsRemaining: dur,
+      accumulatedElapsedSeconds: 0,
+      runStartedAtMs: null,
+      sessionStartedAt: null,
+      updatedAtMs: now,
+    });
+  };
+
   const setTimerMode = (newMode: FocusModeType, customMinutes?: number) => {
     stopTimerAlarm();
     let durationSec = 25 * 60;
@@ -750,6 +786,7 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
         startTimer,
         pauseTimer,
         resetTimer,
+        deferSession,
         finishSession,
         selectFocusTask,
         selectFocusRoutine,

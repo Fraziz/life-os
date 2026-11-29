@@ -2377,6 +2377,23 @@ if (!gotSingleLock) {
                   updatedAtMs: now,
                 };
                 localStorage.setItem('life_os_active_focus_v1', JSON.stringify(next));
+              } else if (act === 'defer') {
+                const dur = defPomo * 60;
+                const next = {
+                  targetType: 'task',
+                  targetId: null,
+                  targetTitle: 'Focus Session',
+                  mode: 'pomodoro',
+                  durationSeconds: dur,
+                  isRunning: false,
+                  endTimeMs: null,
+                  pausedSecondsRemaining: dur,
+                  accumulatedElapsedSeconds: 0,
+                  runStartedAtMs: null,
+                  sessionStartedAt: null,
+                  updatedAtMs: now,
+                };
+                localStorage.setItem('life_os_active_focus_v1', JSON.stringify(next));
               } else if (act === 'set-mode') {
                 let nextMode = opts.mode || 'pomodoro';
                 let mins = defPomo;
