@@ -10,28 +10,17 @@ import { useTasks } from '@/context/TaskContext';
 import { useSettings } from '@/context/SettingsContext';
 import { useConfirm } from '@/context/ConfirmContext';
 import type { Goal, GoalHorizon, GoalPriority, GoalStatus } from '@/types';
-import { AreaIcon } from '@/app/areas/page';
 import {
   Target,
   Plus,
   Edit2,
   Trash2,
-  Calendar,
-  CloudSun,
-  CheckCircle2,
   X,
   RotateCcw,
-  Sliders,
-  Bot,
-  ChevronDown,
-  ChevronUp,
   Loader2,
   TrendingUp,
   AlertTriangle,
   CheckCircle,
-  Folder,
-  CheckSquare,
-  Zap,
 } from 'lucide-react';
 import styles from './page.module.css';
 import BulkActionBar from '@/components/ui/BulkActionBar';
@@ -40,15 +29,15 @@ import MasonryGrid from '@/components/ui/MasonryGrid';
 import EntityFiles from '@/components/files/EntityFiles';
 import PageSkeleton from '@/components/ui/PageSkeleton';
 import PairedPageSwitcher from '@/components/layout/PairedPageSwitcher';
+import AutoLinkText from '@/components/ui/AutoLinkText';
+import { playSuccessChime } from '@/utils/soundAndDopamine';
+import { coachGoalWithAI } from '@/utils/aiEngine';
+import type { GoalCoachResult } from '@/utils/aiEngine';
 
 const GOALS_VISION_TABS = [
   { label: 'Goals', href: '/goals' },
   { label: 'Dreams & Vision', href: '/dreams' },
 ];
-import AutoLinkText from '@/components/ui/AutoLinkText';
-import { playSuccessChime } from '@/utils/soundAndDopamine';
-import { coachGoalWithAI } from '@/utils/aiEngine';
-import type { GoalCoachResult } from '@/utils/aiEngine';
 
 const HORIZON_LABELS: Record<GoalHorizon, string> = {
   'long-term': 'Long-term',
@@ -58,13 +47,27 @@ const HORIZON_LABELS: Record<GoalHorizon, string> = {
   'custom': 'Custom',
 };
 
-const STATUS_LABELS: Record<GoalStatus, string> = {
-  'not-started': 'Not Started',
-  'in-progress': 'In Progress',
-  'completed': 'Completed ✓',
-  'paused': 'Paused',
-  'archived': 'Archived',
+const PRIORITY_LABELS: Record<GoalPriority, string> = {
+  urgent: 'Urgent',
+  high: 'High',
+  medium: 'Medium',
+  low: 'Low',
 };
+
+function formatTargetDate(dateStr?: string): string {
+  if (!dateStr) return '';
+  const parts = dateStr.split('-').map(Number);
+  if (parts.length === 3 && !parts.some(Number.isNaN)) {
+    const [year, month, day] = parts;
+    const localDate = new Date(year, month - 1, day);
+    return localDate.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+  }
+  return dateStr;
+}
 
 export default function GoalsPage() {
   const { goals, addGoal, updateGoal, updateGoalProgress, deleteGoal, resetToDefaultGoals, isLoaded } = useGoals();
@@ -120,7 +123,7 @@ export default function GoalsPage() {
 
   const handleBatchArchiveGoals = () => {
     const count = selectedGoalIds.size;
-    selectedGoalIds.forEach((id) => updateGoal(id, { status: 'archived' as any }));
+    selectedGoalIds.forEach((id) => updateGoal(id, { status: 'archived' }));
     setSelectedGoalIds(new Set());
     setIsSelectMode(false);
     showToast(`Archived ${count} goals`);
@@ -149,7 +152,7 @@ export default function GoalsPage() {
         goalId: quickBridge.goal.id,
       });
       playSuccessChime();
-      showToast(`Project created & linked to "${quickBridge.goal.title}"!`);
+      showToast(`Project created & linked to "${quickBridge.goal.title}"`);
     } else {
       addTask({
         title: bridgeTitle.trim(),
@@ -162,7 +165,7 @@ export default function GoalsPage() {
         subtasks: [],
       });
       playSuccessChime();
-      showToast(`Task added to your Tasks To Do!`);
+      showToast('Task added to your Tasks To Do');
     }
     setQuickBridge(null);
   };
@@ -172,14 +175,14 @@ export default function GoalsPage() {
 
   const handleCoachGoal = async (goal: Goal) => {
     const id = goal.id;
-    setCoachState(prev => ({ ...prev, [id]: { loading: true, result: null, open: true } }));
-    const relatedTasks = tasks.filter(t => t.goalId === id);
+    setCoachState((prev) => ({ ...prev, [id]: { loading: true, result: null, open: true } }));
+    const relatedTasks = tasks.filter((t) => t.goalId === id);
     const result = await coachGoalWithAI(goal, relatedTasks, settings.aiSettings);
-    setCoachState(prev => ({ ...prev, [id]: { loading: false, result, open: true } }));
+    setCoachState((prev) => ({ ...prev, [id]: { loading: false, result, open: true } }));
   };
 
   const toggleCoach = (goalId: string) => {
-    setCoachState(prev => {
+    setCoachState((prev) => {
       const cur = prev[goalId];
       if (!cur) return prev;
       return { ...prev, [goalId]: { ...cur, open: !cur.open } };
@@ -216,7 +219,6 @@ export default function GoalsPage() {
   const [priority, setPriority] = useState<GoalPriority>('medium');
   const [status, setStatus] = useState<GoalStatus>('in-progress');
   const [progress, setProgress] = useState<number>(0);
-
 
   const openCreateModal = () => {
     setEditingGoal(null);
@@ -283,7 +285,7 @@ export default function GoalsPage() {
   };
 
   if (!isLoaded) {
-    return <PageSkeleton variant="cards" cardsCount={4} showMetrics={true} showControls={true} />;
+    return <PageSkeleton variant="cards" cardsCount={4} showMetrics={false} showControls={true} />;
   }
 
   const filteredGoals = goals.filter((g) => {
@@ -294,6 +296,9 @@ export default function GoalsPage() {
     return true;
   });
 
+  const activeCount = goals.filter((g) => g.status !== 'completed' && g.status !== 'archived').length;
+  const completedCount = goals.filter((g) => g.status === 'completed').length;
+
   return (
     <div className={styles.page}>
       <PairedPageSwitcher
@@ -301,36 +306,32 @@ export default function GoalsPage() {
         tabs={GOALS_VISION_TABS}
       />
 
-      {/* ── Header ── */}
-      <header className={styles.header}>
-        <div className={styles.titleArea}>
-          <h1 className={styles.title}>Goals</h1>
-        </div>
-
-        <div className={styles.headerActions}>
-          <button className={styles.btnCreate} onClick={openCreateModal}>
-            <Plus size={18} /> New Goal
-          </button>
-        </div>
-      </header>
-
-      {/* ── Controls Bar ── */}
+      {/* ── Unified Minimalist Toolbar ── */}
       <div className={styles.controlsBar}>
         <div className={styles.filtersGroup}>
-          <div className={styles.tabs}>
+          <div className={styles.tabs} role="tablist" aria-label="Goal status filter">
             <button
+              type="button"
+              role="tab"
+              aria-selected={statusFilter === 'active'}
               className={`${styles.tab} ${statusFilter === 'active' ? styles.activeTab : ''}`}
               onClick={() => setStatusFilter('active')}
             >
-              Active ({goals.filter((g) => g.status !== 'completed' && g.status !== 'archived').length})
+              Active ({activeCount})
             </button>
             <button
+              type="button"
+              role="tab"
+              aria-selected={statusFilter === 'completed'}
               className={`${styles.tab} ${statusFilter === 'completed' ? styles.activeTab : ''}`}
               onClick={() => setStatusFilter('completed')}
             >
-              Completed ({goals.filter((g) => g.status === 'completed').length})
+              Completed ({completedCount})
             </button>
             <button
+              type="button"
+              role="tab"
+              aria-selected={statusFilter === 'all'}
               className={`${styles.tab} ${statusFilter === 'all' ? styles.activeTab : ''}`}
               onClick={() => setStatusFilter('all')}
             >
@@ -342,6 +343,7 @@ export default function GoalsPage() {
             className={styles.selectFilter}
             value={horizonFilter}
             onChange={(e) => setHorizonFilter(e.target.value as 'all' | GoalHorizon)}
+            aria-label="Filter by time horizon"
           >
             <option value="all">All Horizons</option>
             <option value="90-day">90-Day</option>
@@ -355,11 +357,12 @@ export default function GoalsPage() {
             className={styles.selectFilter}
             value={dreamFilter}
             onChange={(e) => setDreamFilter(e.target.value)}
+            aria-label="Filter by parent dream"
           >
-            <option value="all">All Parent Dreams</option>
+            <option value="all">All Dreams</option>
             {dreams.map((d) => (
               <option key={d.id} value={d.id}>
-                Dream: {d.title}
+                {d.title}
               </option>
             ))}
           </select>
@@ -369,24 +372,20 @@ export default function GoalsPage() {
               type="button"
               className={styles.filterBtn}
               onClick={() => setIsSelectMode(true)}
-              title="Select goals to delete or organize"
+              title="Select goals for bulk actions"
             >
-              <CheckSquare size={13} style={{ marginRight: '4px', verticalAlign: '-1px' }} />
               Select
             </button>
           ) : (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+            <div className={styles.selectionControls}>
               <button
                 type="button"
-                className={styles.filterBtn}
-                style={selectedGoalIds.size > 0 ? { background: 'var(--color-surface-2)', borderColor: 'var(--color-accent)' } : undefined}
+                className={`${styles.filterBtn} ${selectedGoalIds.size > 0 ? styles.filterBtnActive : ''}`}
                 onClick={() => {
                   if (selectedGoalIds.size === filteredGoals.length) handleDeselectAllGoals();
                   else handleSelectAllGoals();
                 }}
-                title="Select all visible goals for bulk actions"
               >
-                <CheckSquare size={13} style={{ marginRight: '4px', verticalAlign: '-1px' }} />
                 {selectedGoalIds.size > 0 ? `${selectedGoalIds.size} Selected` : 'Select All'}
               </button>
               <button
@@ -396,52 +395,34 @@ export default function GoalsPage() {
                   setIsSelectMode(false);
                   handleDeselectAllGoals();
                 }}
-                title="Exit selection mode"
               >
                 Done
               </button>
             </div>
           )}
         </div>
+
+        <button type="button" className={styles.btnCreate} onClick={openCreateModal}>
+          <Plus size={15} />
+          <span>New Goal</span>
+        </button>
       </div>
 
       {/* ── Goals Grid ── */}
       {filteredGoals.length === 0 ? (
-        <div
-          style={{
-            textAlign: 'center',
-            padding: 'var(--space-12)',
-            background: 'var(--color-surface)',
-            borderRadius: 'var(--radius-xl)',
-            border: '1px solid var(--color-border-subtle)',
-          }}
-        >
-          <Target size={40} style={{ color: 'var(--color-text-muted)', marginBottom: 'var(--space-2)' }} />
-          <p style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)', margin: 0 }}>
-            No goals found for this filter. Click &quot;New Goal&quot; to define your next milestone!
+        <div className={styles.emptyState}>
+          <Target size={32} className={styles.emptyIcon} />
+          <p className={styles.emptyText}>
+            No goals match this view. Create a goal to define your next milestone.
           </p>
           {goals.length === 0 && (
             <button
               type="button"
+              className={styles.restoreBtn}
               onClick={() => {
                 resetToDefaultGoals();
                 showToast('Restored starter goals');
                 playSuccessChime();
-              }}
-              style={{
-                marginTop: '14px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                minHeight: '38px',
-                padding: '0 14px',
-                borderRadius: 'var(--radius-md)',
-                background: 'var(--color-surface-2)',
-                border: '1px solid var(--color-border)',
-                color: 'var(--color-text)',
-                fontSize: 'var(--text-xs)',
-                fontWeight: 600,
-                cursor: 'pointer',
               }}
             >
               <RotateCcw size={13} />
@@ -458,10 +439,10 @@ export default function GoalsPage() {
           gap={16}
           fallbackClassName={styles.goalsGrid}
           estimateWeight={(g) =>
-            160 +
-            Math.ceil((g.title?.length || 0) / 30) * 18 +
-            Math.ceil((g.description?.length || 0) / 34) * 18 +
-            (coachState[g.id]?.open ? 180 : 0)
+            150 +
+            Math.ceil((g.title?.length || 0) / 32) * 18 +
+            Math.ceil((g.description?.length || 0) / 38) * 16 +
+            (coachState[g.id]?.open ? 170 : 0)
           }
           renderItem={(goal) => {
             const parentDream = dreams.find((d) => d.id === goal.parentDreamId);
@@ -473,48 +454,53 @@ export default function GoalsPage() {
             const completedProjects = linkedProjects.filter((p) => p.status === 'completed' || p.progress === 100);
             const doneTasks = directTasks.filter((t) => t.status === 'done');
 
+            const progressSummaryParts: string[] = [];
+            if (linkedProjects.length > 0) {
+              progressSummaryParts.push(
+                `${completedProjects.length}/${linkedProjects.length} ${linkedProjects.length === 1 ? 'project' : 'projects'}`
+              );
+            }
+            if (directTasks.length > 0) {
+              progressSummaryParts.push(
+                `${doneTasks.length}/${directTasks.length} ${directTasks.length === 1 ? 'task' : 'tasks'}`
+              );
+            }
+            const progressLabelText = isAutomated ? progressSummaryParts.join(' · ') : 'Progress';
+
             const isSelected = selectedGoalIds.has(goal.id);
             const isSelectionActive = isSelectMode || selectedGoalIds.size > 0;
+            const showDistinctWhy =
+              Boolean(goal.why?.trim()) &&
+              goal.why.trim().toLowerCase() !== (goal.description || '').trim().toLowerCase();
 
             return (
               <article
                 key={goal.id}
                 id={`goal-card-${goal.id}`}
-                className={styles.goalCard}
+                className={`${styles.goalCard} ${isSelected ? styles.goalCardSelected : ''} ${
+                  isHighlighted ? styles.goalCardHighlighted : ''
+                }`}
                 onClick={(e) => {
                   if (shouldToggleSelectionOnCardClick(e, isSelectionActive)) {
                     toggleSelectGoal(goal.id);
                   }
                 }}
-                style={{
-                  transition: 'all 0.2s ease',
-                  background: isSelected ? 'var(--color-surface-2)' : undefined,
-                  boxShadow: isSelected ? '0 0 0 1.5px var(--color-accent)' : isHighlighted ? '0 0 0 2px var(--color-accent)' : undefined,
-                  borderColor: isSelected ? 'var(--color-accent)' : isHighlighted ? 'var(--color-accent)' : undefined,
-                  cursor: isSelectionActive ? 'pointer' : undefined,
-                }}
+                style={{ cursor: isSelectionActive ? 'pointer' : undefined }}
               >
-                {/* ── Hierarchy Eyebrow (Dream -> Goal) ── */}
-                {parentDream && (
-                  <div className={styles.dreamEyebrow} title={`Dream: ${parentDream.title}`}>
-                    <CloudSun size={12} className={styles.dreamIcon} />
-                    <span className={styles.dreamEyebrowText}>{parentDream.title}</span>
-                  </div>
-                )}
-
                 <div className={styles.cardTopRow}>
                   <div className={styles.tagsRow}>
                     <SelectCheckbox
                       checked={isSelected}
                       onToggle={() => toggleSelectGoal(goal.id)}
-                      selectionMode={isSelectMode || selectedGoalIds.size > 0}
+                      selectionMode={isSelectionActive}
                       ariaLabel={`Select goal ${goal.title}`}
                     />
                     <span className={styles.horizonBadge}>
                       {HORIZON_LABELS[goal.horizon] || goal.horizon}
                     </span>
-                    <span className={`${styles.priorityBadge} ${styles[goal.priority]}`}>
-                      {goal.priority}
+                    <span className={styles.priorityBadge}>
+                      <span className={`${styles.priorityDot} ${styles[`dot_${goal.priority}`]}`} />
+                      <span>{PRIORITY_LABELS[goal.priority] || goal.priority}</span>
                     </span>
                   </div>
 
@@ -527,21 +513,31 @@ export default function GoalsPage() {
                       className={styles.fileActionBtn}
                     />
                     <button
+                      type="button"
                       className={styles.actionBtn}
                       onClick={() => openEditModal(goal)}
                       title="Edit Goal"
+                      aria-label={`Edit ${goal.title}`}
                     >
                       <Edit2 size={13} />
                     </button>
 
                     <button
+                      type="button"
                       className={`${styles.actionBtn} ${styles.deleteBtn}`}
                       onClick={async () => {
-                        if (await confirmDialog({ title: 'Delete Goal', message: `Are you sure you want to delete "${goal.title}"? This cannot be undone.`, confirmLabel: 'Delete' })) {
+                        if (
+                          await confirmDialog({
+                            title: 'Delete Goal',
+                            message: `Are you sure you want to delete "${goal.title}"? This cannot be undone.`,
+                            confirmLabel: 'Delete',
+                          })
+                        ) {
                           deleteGoal(goal.id);
                         }
                       }}
                       title="Delete Goal"
+                      aria-label={`Delete ${goal.title}`}
                     >
                       <Trash2 size={13} />
                     </button>
@@ -549,70 +545,84 @@ export default function GoalsPage() {
                 </div>
 
                 <div className={styles.goalMain}>
-                  <h3 className={styles.goalTitle}><AutoLinkText text={goal.title} /></h3>
-                  {goal.description && <p className={styles.goalDesc}><AutoLinkText text={goal.description} /></p>}
-                  {goal.why && (
-                    <p className={styles.goalWhy} title="Why it matters">
-                      &ldquo;<AutoLinkText text={goal.why} />&rdquo;
+                  {parentDream && (
+                    <div className={styles.dreamEyebrow} title={`Parent Dream: ${parentDream.title}`}>
+                      <span className={styles.dreamEyebrowText}>{parentDream.title}</span>
+                    </div>
+                  )}
+                  <h3 className={styles.goalTitle}>
+                    <AutoLinkText text={goal.title} />
+                  </h3>
+                  {goal.description && (
+                    <p className={styles.goalDesc}>
+                      <AutoLinkText text={goal.description} />
+                    </p>
+                  )}
+                  {showDistinctWhy && (
+                    <p className={styles.goalWhy} title={`Why: ${goal.why}`}>
+                      <AutoLinkText text={goal.why} />
                     </p>
                   )}
                 </div>
 
-                {/* ── Single Interactive Progress Slider ── */}
+                {/* ── Minimalist Progress Section ── */}
                 <div className={styles.progressSection}>
                   <div className={styles.progressHeader}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span className={styles.progressLabel}>Progress</span>
-                      {isAutomated && (
-                        <span
-                          className={styles.autoBadge}
-                          title={`Auto-synced: ${completedProjects.length}/${linkedProjects.length} projects completed${
-                            directTasks.length > 0 ? `, ${doneTasks.length}/${directTasks.length} direct tasks done` : ''
-                          }`}
-                        >
-                          Auto ({completedProjects.length}/${linkedProjects.length} projs
-                          {directTasks.length > 0 ? `, ${doneTasks.length}/${directTasks.length} tasks` : ''})
-                        </span>
-                      )}
-                    </div>
+                    <span className={styles.progressLabel}>{progressLabelText}</span>
                     <span className={styles.progressValue}>{goal.progress}%</span>
                   </div>
-                  <div className={styles.sliderWrap}>
-                    <input
-                      type="range"
-                      min="0"
-                      max="100"
-                      step="5"
-                      disabled={isAutomated}
-                      className={styles.progressSlider}
-                      style={{
-                        background: `linear-gradient(to right, var(--color-accent) 0%, var(--color-accent) ${goal.progress}%, var(--color-surface-2) ${goal.progress}%, var(--color-surface-2) 100%)`,
-                        cursor: isAutomated ? 'not-allowed' : 'pointer',
-                        opacity: isAutomated ? 0.75 : 1,
-                      }}
-                      value={goal.progress}
-                      onChange={(e) => updateGoalProgress(goal.id, parseInt(e.target.value))}
-                      title={
-                        isAutomated
-                          ? `Auto-calculated from connected projects and tasks. Complete child items to advance this goal.`
-                          : 'Slide to update progress'
-                      }
-                    />
-                  </div>
+                  {isAutomated ? (
+                    <div
+                      className={styles.progressBarTrack}
+                      title="Automatically synced from connected projects and tasks"
+                    >
+                      <div
+                        className={styles.progressBarFill}
+                        style={{ width: `${goal.progress}%` }}
+                      />
+                    </div>
+                  ) : (
+                    <div className={styles.sliderWrap}>
+                      <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        step="5"
+                        className={styles.progressSlider}
+                        style={{
+                          background: `linear-gradient(to right, var(--color-accent) 0%, var(--color-accent) ${goal.progress}%, var(--color-surface-2) ${goal.progress}%, var(--color-surface-2) 100%)`,
+                        }}
+                        value={goal.progress}
+                        onChange={(e) => updateGoalProgress(goal.id, parseInt(e.target.value, 10))}
+                        title="Slide to update progress"
+                        aria-label={`Progress for ${goal.title}`}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 {/* ── AI Coach Panel (if active) ── */}
                 {coachState[goal.id]?.loading && (
                   <div className={styles.coachLoading}>
                     <Loader2 size={13} className={styles.spinner} />
-                    <span>Analyzing your goal...</span>
+                    <span>Analyzing goal...</span>
                   </div>
                 )}
 
                 {coachState[goal.id]?.result && coachState[goal.id]?.open && (() => {
                   const r = coachState[goal.id].result!;
-                  const statusColor = r.status === 'ahead' ? 'var(--color-success)' : r.status === 'behind' || r.status === 'stalled' ? '#ef4444' : 'var(--color-accent)';
-                  const StatusIcon = r.status === 'ahead' ? TrendingUp : r.status === 'stalled' || r.status === 'behind' ? AlertTriangle : CheckCircle;
+                  const statusColor =
+                    r.status === 'ahead'
+                      ? 'var(--color-success)'
+                      : r.status === 'behind' || r.status === 'stalled'
+                      ? '#ef4444'
+                      : 'var(--color-text)';
+                  const StatusIcon =
+                    r.status === 'ahead'
+                      ? TrendingUp
+                      : r.status === 'stalled' || r.status === 'behind'
+                      ? AlertTriangle
+                      : CheckCircle;
                   return (
                     <div className={styles.coachPanel}>
                       <div className={styles.coachPanelHeader}>
@@ -629,48 +639,31 @@ export default function GoalsPage() {
                         ))}
                       </div>
                       {r.motivation && (
-                        <div className={styles.coachMotivation}>
-                          &ldquo;{r.motivation}&rdquo;
-                        </div>
+                        <div className={styles.coachMotivation}>{r.motivation}</div>
                       )}
                     </div>
                   );
                 })()}
 
-                {/* ── Consolidated Card Footer ── */}
+                {/* ── Minimalist Card Footer ── */}
                 <div className={styles.cardFooter}>
                   <div className={styles.footerLeft}>
                     {area ? (
-                      <span
-                        className={styles.lifeAreaChip}
-                        style={{
-                          backgroundColor: `${area.color}15`,
-                          color: area.color,
-                          border: `1px solid ${area.color}35`,
-                        }}
-                      >
-                        <AreaIcon name={area.icon} size={12} />
-                        <span>{area.name}</span>
+                      <span className={styles.areaMeta}>
+                        <span className={styles.areaDot} style={{ backgroundColor: area.color }} />
+                        <span className={styles.areaName}>{area.name}</span>
                       </span>
                     ) : (
-                      <span className={styles.lifeAreaChipGeneral}>General Life</span>
+                      <span className={styles.areaGeneral}>General</span>
                     )}
 
-                    {goal.targetDate ? (
-                      <span className={styles.targetDate} title={`Target: ${goal.targetDate}`}>
-                        <Calendar size={12} />
-                        <span>{goal.targetDate}</span>
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        className={styles.targetDateBtn}
-                        onClick={() => openEditModal(goal)}
-                        title="Set Target Date"
-                        aria-label="Set Target Date"
-                      >
-                        <Calendar size={12} />
-                      </button>
+                    {goal.targetDate && (
+                      <>
+                        <span className={styles.metaDot} aria-hidden="true">·</span>
+                        <span className={styles.targetDate} title={`Target date: ${goal.targetDate}`}>
+                          {formatTargetDate(goal.targetDate)}
+                        </span>
+                      </>
                     )}
                   </div>
 
@@ -685,8 +678,7 @@ export default function GoalsPage() {
                       onClick={() => openBridge('project', goal)}
                       title="Create a Project for this Goal"
                     >
-                      <Folder size={11} />
-                      <span>+ Project</span>
+                      + Project
                     </button>
                     <button
                       type="button"
@@ -694,31 +686,28 @@ export default function GoalsPage() {
                       onClick={() => openBridge('task', goal)}
                       title="Create a 15-minute action step for this Goal"
                     >
-                      <CheckSquare size={11} />
-                      <span>+ Task</span>
+                      + Task
                     </button>
 
                     {coachState[goal.id]?.result ? (
                       <button
                         type="button"
-                        className={styles.coachToggleBtn}
+                        className={styles.bridgeBtn}
                         onClick={() => toggleCoach(goal.id)}
                         title={coachState[goal.id]?.open ? 'Hide Coach' : 'Show Coach'}
                       >
-                        <Bot size={11} />
-                        {coachState[goal.id]?.open ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
+                        {coachState[goal.id]?.open ? 'Hide Coach' : 'Coach'}
                       </button>
                     ) : (
                       <button
                         type="button"
-                        className={styles.coachTriggerBtn}
+                        className={styles.bridgeBtn}
                         onClick={() => handleCoachGoal(goal)}
                         disabled={coachState[goal.id]?.loading}
                         id={`coach-goal-btn-${goal.id}`}
-                        title="AI Coach this Goal"
+                        title="Analyze goal with AI Coach"
                       >
-                        <Bot size={11} />
-                        <span>Coach</span>
+                        Coach
                       </button>
                     )}
                   </div>
@@ -737,12 +726,12 @@ export default function GoalsPage() {
               <h2 className={styles.modalTitle}>
                 {editingGoal ? 'Edit Goal' : 'New Goal'}
               </h2>
-              <button className={styles.closeBtn} onClick={() => setModalOpen(false)}>
+              <button type="button" className={styles.closeBtn} onClick={() => setModalOpen(false)} aria-label="Close">
                 <X size={20} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+            <form onSubmit={handleSubmit} className={styles.modalForm}>
               <div className={styles.formGroup}>
                 <label className={styles.label} htmlFor="goal-title">Goal Title</label>
                 <input
@@ -789,7 +778,7 @@ export default function GoalsPage() {
                     value={parentDreamId}
                     onChange={(e) => setParentDreamId(e.target.value)}
                   >
-                    <option value="">-- Standalone Goal (No Dream) --</option>
+                    <option value="">Standalone Goal (No Dream)</option>
                     {dreams.map((d) => (
                       <option key={d.id} value={d.id}>
                         {d.title}
@@ -806,7 +795,7 @@ export default function GoalsPage() {
                     value={lifeAreaId}
                     onChange={(e) => setLifeAreaId(e.target.value)}
                   >
-                    <option value="">-- Select Life Area --</option>
+                    <option value="">Select Life Area</option>
                     {activeAreas.map((a) => (
                       <option key={a.id} value={a.id}>
                         {a.name}
@@ -871,7 +860,7 @@ export default function GoalsPage() {
                   >
                     <option value="not-started">Not Started</option>
                     <option value="in-progress">In Progress</option>
-                    <option value="completed">Completed ✓</option>
+                    <option value="completed">Completed</option>
                     <option value="paused">Paused</option>
                     <option value="archived">Archived</option>
                   </select>
@@ -885,9 +874,12 @@ export default function GoalsPage() {
                   min="0"
                   max="100"
                   step="5"
-                  className={styles.sliderInput}
+                  className={styles.progressSlider}
+                  style={{
+                    background: `linear-gradient(to right, var(--color-accent) 0%, var(--color-accent) ${progress}%, var(--color-surface-2) ${progress}%, var(--color-surface-2) 100%)`,
+                  }}
                   value={progress}
-                  onChange={(e) => setProgress(parseInt(e.target.value))}
+                  onChange={(e) => setProgress(parseInt(e.target.value, 10))}
                 />
               </div>
 
@@ -904,79 +896,54 @@ export default function GoalsPage() {
         </div>
       )}
 
-      {/* ── 1-Click ADHD Quick Bridge Modal ── */}
+      {/* ── Quick Bridge Modal ── */}
       {quickBridge && (
         <div className={styles.modalOverlay} onClick={() => setQuickBridge(null)}>
-          <div className={styles.modalCard} onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px' }}>
+          <div className={styles.modalCard} onClick={(e) => e.stopPropagation()} style={{ maxWidth: '460px' }}>
             <div className={styles.modalHeader}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span
-                  style={{
-                    padding: '3px 8px',
-                    borderRadius: '6px',
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    background: quickBridge.type === 'project' ? 'rgba(56, 189, 248, 0.15)' : 'rgba(16, 185, 129, 0.15)',
-                    color: quickBridge.type === 'project' ? '#38bdf8' : '#34d399',
-                    border: `1px solid ${quickBridge.type === 'project' ? 'rgba(56, 189, 248, 0.35)' : 'rgba(16, 185, 129, 0.35)'}`,
-                  }}
-                >
-                  {quickBridge.type === 'project' ? 'Goal → Project' : 'Goal → Task'}
-                </span>
-              </div>
-              <button className={styles.closeBtn} onClick={() => setQuickBridge(null)}>
+              <span className={styles.bridgeModalTag}>
+                {quickBridge.type === 'project' ? 'Goal → Project' : 'Goal → Task'}
+              </span>
+              <button type="button" className={styles.closeBtn} onClick={() => setQuickBridge(null)} aria-label="Close">
                 <X size={18} />
               </button>
             </div>
 
-            <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
-              Connected to Goal: <strong style={{ color: 'var(--color-text)' }}>{quickBridge.goal.title}</strong>
+            <div className={styles.bridgeSubtext}>
+              Linked to goal: <strong>{quickBridge.goal.title}</strong>
             </div>
 
-            <form onSubmit={handleBridgeSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <form onSubmit={handleBridgeSubmit} className={styles.modalForm}>
               <div className={styles.formGroup}>
                 <label className={styles.label}>
-                  {quickBridge.type === 'project' ? 'Project Name (Folder of Steps)' : '15-Minute Action Task'}
+                  {quickBridge.type === 'project' ? 'Project Name' : 'Action Step'}
                 </label>
                 <input
                   type="text"
                   className={styles.input}
                   value={bridgeTitle}
                   onChange={(e) => setBridgeTitle(e.target.value)}
-                  placeholder={quickBridge.type === 'project' ? 'e.g. Website rebuild sprint 1' : 'e.g. Spend 15 mins drafting outline'}
+                  placeholder={
+                    quickBridge.type === 'project'
+                      ? 'e.g. Core prototype sprint'
+                      : 'e.g. Draft initial outline (15m)'
+                  }
                   required
                   autoFocus
                 />
               </div>
 
-              <div
-                style={{
-                  background: 'var(--color-surface-2)',
-                  border: '1px solid var(--color-border-subtle)',
-                  borderRadius: '10px',
-                  padding: '10px 12px',
-                  fontSize: '11.5px',
-                  color: 'var(--color-text-muted)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                }}
-              >
-                <span>
-                  {quickBridge.type === 'project'
-                    ? 'Creates an active project folder linked to this goal.'
-                    : 'Creates an immediate 25-minute task linked to this goal.'}
-                </span>
+              <div className={styles.bridgeHint}>
+                {quickBridge.type === 'project'
+                  ? 'Creates an active project connected to this goal.'
+                  : 'Creates a focused 25-minute task connected to this goal.'}
               </div>
 
               <div className={styles.modalFooter}>
                 <button type="button" className={styles.btnSecondary} onClick={() => setQuickBridge(null)}>
                   Cancel
                 </button>
-                <button
-                  type="submit"
-                  className={styles.btnCreate}
-                >
+                <button type="submit" className={styles.btnCreate}>
                   {quickBridge.type === 'project' ? 'Create Project' : 'Add Task'}
                 </button>
               </div>
@@ -992,7 +959,7 @@ export default function GoalsPage() {
         </div>
       )}
 
-      {/* ── Professional Bulk Action Bar ── */}
+      {/* ── Bulk Action Bar ── */}
       <BulkActionBar
         selectedCount={selectedGoalIds.size}
         totalCount={filteredGoals.length}

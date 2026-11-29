@@ -11,15 +11,9 @@ import {
   Plus,
   Edit2,
   Trash2,
-  Heart,
-  CheckCircle2,
   X,
   RotateCcw,
   CloudSun,
-  Target,
-  CheckSquare,
-  Zap,
-  ArrowRight,
 } from 'lucide-react';
 import styles from './page.module.css';
 import BulkActionBar from '@/components/ui/BulkActionBar';
@@ -28,25 +22,40 @@ import MasonryGrid from '@/components/ui/MasonryGrid';
 import EntityFiles from '@/components/files/EntityFiles';
 import PageSkeleton from '@/components/ui/PageSkeleton';
 import PairedPageSwitcher from '@/components/layout/PairedPageSwitcher';
+import { playSuccessChime } from '@/utils/soundAndDopamine';
+import AutoLinkText from '@/components/ui/AutoLinkText';
 
 const GOALS_VISION_TABS = [
   { label: 'Goals', href: '/goals' },
   { label: 'Dreams & Vision', href: '/dreams' },
 ];
-import { playSuccessChime } from '@/utils/soundAndDopamine';
-import AutoLinkText from '@/components/ui/AutoLinkText';
 
-const STATUS_CONFIG: Record<DreamStatus, { label: string; className: string }> = {
-  dream: { label: 'Dream', className: styles.dream },
-  planning: { label: 'Planning', className: styles.planning },
-  active: { label: 'Active', className: styles.active },
-  paused: { label: 'Paused', className: styles.paused },
-  achieved: { label: 'Achieved', className: styles.achieved },
-  archived: { label: 'Archived', className: styles.archived },
+const STATUS_LABELS: Record<DreamStatus, string> = {
+  dream: 'Dream',
+  planning: 'Planning',
+  active: 'Active',
+  paused: 'Paused',
+  achieved: 'Achieved',
+  archived: 'Archived',
 };
 
+function formatTargetDate(dateStr?: string): string {
+  if (!dateStr) return '';
+  const parts = dateStr.split('-').map(Number);
+  if (parts.length === 3 && !parts.some(Number.isNaN)) {
+    const [year, month, day] = parts;
+    const localDate = new Date(year, month - 1, day);
+    return localDate.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+  }
+  return dateStr;
+}
+
 export default function DreamsPage() {
-  const { dreams, addDream, updateDream, updateDreamStatus, deleteDream, resetToDefaultDreams, isLoaded } = useDreams();
+  const { dreams, addDream, updateDream, deleteDream, resetToDefaultDreams, isLoaded } = useDreams();
   const { goals, addGoal } = useGoals();
   const { addTask } = useTasks();
   const { activeAreas } = useLifeAreas();
@@ -101,7 +110,7 @@ export default function DreamsPage() {
 
   const handleBatchArchiveDreams = () => {
     const count = selectedDreamIds.size;
-    selectedDreamIds.forEach((id) => updateDream(id, { status: 'archived' as any }));
+    selectedDreamIds.forEach((id) => updateDream(id, { status: 'archived' }));
     setSelectedDreamIds(new Set());
     setIsSelectMode(false);
     showToast(`Archived ${count} dreams`);
@@ -110,9 +119,9 @@ export default function DreamsPage() {
   const openBridge = (type: 'goal' | 'task', dream: Dream) => {
     setQuickBridge({ type, dream });
     if (type === 'goal') {
-      setBridgeTitle(`90-Day Quest: ${dream.title}`);
+      setBridgeTitle(`90-Day Milestone: ${dream.title}`);
     } else {
-      setBridgeTitle(`Start 15 mins: Research ${dream.title}`);
+      setBridgeTitle(`15m step: Research ${dream.title}`);
     }
   };
 
@@ -132,7 +141,7 @@ export default function DreamsPage() {
         progress: 0,
       });
       playSuccessChime();
-      showToast(`Goal created & linked to "${quickBridge.dream.title}"!`);
+      showToast(`Goal created & linked to "${quickBridge.dream.title}"`);
     } else {
       addTask({
         title: bridgeTitle.trim(),
@@ -144,7 +153,7 @@ export default function DreamsPage() {
         subtasks: [],
       });
       playSuccessChime();
-      showToast(`Task added to your Tasks To Do!`);
+      showToast('Task added to your Tasks To Do');
     }
     setQuickBridge(null);
   };
@@ -158,7 +167,6 @@ export default function DreamsPage() {
   const [status, setStatus] = useState<DreamStatus>('dream');
   const [notes, setNotes] = useState('');
   const [imageUrl, setImageUrl] = useState('');
-
 
   const openCreateModal = () => {
     setEditingDream(null);
@@ -220,7 +228,6 @@ export default function DreamsPage() {
     return <PageSkeleton variant="cards" cardsCount={6} showMetrics={false} showControls={true} />;
   }
 
-
   const filteredDreams = dreams.filter((d) => {
     if (activeFilter === 'all') {
       if (d.status === 'archived') return false;
@@ -230,6 +237,10 @@ export default function DreamsPage() {
     return true;
   });
 
+  const allUnarchivedCount = dreams.filter((d) => d.status !== 'archived').length;
+  const achievedCount = dreams.filter((d) => d.status === 'achieved').length;
+  const archivedCount = dreams.filter((d) => d.status === 'archived').length;
+
   return (
     <div className={styles.page}>
       <PairedPageSwitcher
@@ -237,134 +248,123 @@ export default function DreamsPage() {
         tabs={GOALS_VISION_TABS}
       />
 
-      {/* ── Header ── */}
-      <header className={styles.header}>
-        <div className={styles.titleArea}>
-          <h1 className={styles.title}>Dreams &amp; Vision</h1>
-        </div>
-
-        <div className={styles.headerActions}>
-          <button className={styles.btnCreate} onClick={openCreateModal}>
-            <Plus size={18} /> New Dream
-          </button>
-        </div>
-      </header>
-
-      {/* ── Controls Bar ── */}
+      {/* ── Unified Minimalist Toolbar ── */}
       <div className={styles.controlsBar}>
-        <div className={styles.tabs}>
-          <button
-            className={`${styles.tab} ${activeFilter === 'all' ? styles.activeTab : ''}`}
-            onClick={() => setActiveFilter('all')}
-          >
-            All ({dreams.filter((d) => d.status !== 'archived').length})
-          </button>
-          <button
-            className={`${styles.tab} ${activeFilter === 'dream' ? styles.activeTab : ''}`}
-            onClick={() => setActiveFilter('dream')}
-          >
-            Dreams
-          </button>
-          <button
-            className={`${styles.tab} ${activeFilter === 'planning' ? styles.activeTab : ''}`}
-            onClick={() => setActiveFilter('planning')}
-          >
-            Planning
-          </button>
-          <button
-            className={`${styles.tab} ${activeFilter === 'active' ? styles.activeTab : ''}`}
-            onClick={() => setActiveFilter('active')}
-          >
-            Active
-          </button>
-          <button
-            className={`${styles.tab} ${activeFilter === 'achieved' ? styles.activeTab : ''}`}
-            onClick={() => setActiveFilter('achieved')}
-          >
-            Achieved ({dreams.filter((d) => d.status === 'achieved').length})
-          </button>
-          <button
-            className={`${styles.tab} ${activeFilter === 'archived' ? styles.activeTab : ''}`}
-            onClick={() => setActiveFilter('archived')}
-          >
-            Archived ({dreams.filter((d) => d.status === 'archived').length})
-          </button>
+        <div className={styles.filtersGroup}>
+          <div className={styles.tabs} role="tablist" aria-label="Dream status filter">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeFilter === 'all'}
+              className={`${styles.tab} ${activeFilter === 'all' ? styles.activeTab : ''}`}
+              onClick={() => setActiveFilter('all')}
+            >
+              All ({allUnarchivedCount})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeFilter === 'dream'}
+              className={`${styles.tab} ${activeFilter === 'dream' ? styles.activeTab : ''}`}
+              onClick={() => setActiveFilter('dream')}
+            >
+              Dreams
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeFilter === 'planning'}
+              className={`${styles.tab} ${activeFilter === 'planning' ? styles.activeTab : ''}`}
+              onClick={() => setActiveFilter('planning')}
+            >
+              Planning
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeFilter === 'active'}
+              className={`${styles.tab} ${activeFilter === 'active' ? styles.activeTab : ''}`}
+              onClick={() => setActiveFilter('active')}
+            >
+              Active
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeFilter === 'achieved'}
+              className={`${styles.tab} ${activeFilter === 'achieved' ? styles.activeTab : ''}`}
+              onClick={() => setActiveFilter('achieved')}
+            >
+              Achieved ({achievedCount})
+            </button>
+            {archivedCount > 0 && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeFilter === 'archived'}
+                className={`${styles.tab} ${activeFilter === 'archived' ? styles.activeTab : ''}`}
+                onClick={() => setActiveFilter('archived')}
+              >
+                Archived ({archivedCount})
+              </button>
+            )}
+          </div>
+
           {!isSelectMode && selectedDreamIds.size === 0 ? (
             <button
               type="button"
-              className={styles.tab}
+              className={styles.filterBtn}
               onClick={() => setIsSelectMode(true)}
-              title="Select dreams to delete or organize"
+              title="Select dreams for bulk actions"
             >
-              <CheckSquare size={13} style={{ marginRight: '4px', verticalAlign: '-1px' }} />
               Select
             </button>
           ) : (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+            <div className={styles.selectionControls}>
               <button
                 type="button"
-                className={`${styles.tab} ${selectedDreamIds.size > 0 ? styles.activeTab : ''}`}
+                className={`${styles.filterBtn} ${selectedDreamIds.size > 0 ? styles.filterBtnActive : ''}`}
                 onClick={() => {
                   if (selectedDreamIds.size === filteredDreams.length) handleDeselectAllDreams();
                   else handleSelectAllDreams();
                 }}
-                title="Select all visible dreams for bulk actions"
               >
-                <CheckSquare size={13} style={{ marginRight: '4px', verticalAlign: '-1px' }} />
                 {selectedDreamIds.size > 0 ? `${selectedDreamIds.size} Selected` : 'Select All'}
               </button>
               <button
                 type="button"
-                className={styles.tab}
+                className={styles.filterBtn}
                 onClick={() => {
                   setIsSelectMode(false);
                   handleDeselectAllDreams();
                 }}
-                title="Exit selection mode"
               >
                 Done
               </button>
             </div>
           )}
         </div>
+
+        <button type="button" className={styles.btnCreate} onClick={openCreateModal}>
+          <Plus size={15} />
+          <span>New Dream</span>
+        </button>
       </div>
 
       {/* ── Dreams Grid ── */}
       {filteredDreams.length === 0 ? (
-        <div
-          style={{
-            textAlign: 'center',
-            padding: 'var(--space-12)',
-            background: 'var(--color-surface)',
-            borderRadius: 'var(--radius-xl)',
-            border: '1px solid var(--color-border-subtle)',
-          }}
-        >
-          <CloudSun size={40} style={{ color: 'var(--color-text-muted)', marginBottom: 'var(--space-2)' }} />
-          <p style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)', margin: 0 }}>
-            No dreams matching this filter. Click &quot;New Dream&quot; to add your ambition!
+        <div className={styles.emptyState}>
+          <CloudSun size={32} className={styles.emptyIcon} />
+          <p className={styles.emptyText}>
+            No dreams match this view. Create a dream to capture your long-term vision.
           </p>
           {dreams.length === 0 && (
             <button
               type="button"
+              className={styles.restoreBtn}
               onClick={() => {
                 resetToDefaultDreams();
                 playSuccessChime();
-              }}
-              style={{
-                marginTop: '14px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                minHeight: '38px',
-                padding: '0 14px',
-                borderRadius: 'var(--radius-md)',
-                background: 'var(--color-surface-2)',
-                border: '1px solid var(--color-border)',
-                color: 'var(--color-text)',
-                fontSize: 'var(--text-xs)',
-                fontWeight: 600,
-                cursor: 'pointer',
               }}
             >
               <RotateCcw size={13} />
@@ -376,38 +376,44 @@ export default function DreamsPage() {
         <MasonryGrid
           items={filteredDreams}
           getKey={(d) => d.id}
-          minColumnWidth={300}
+          minColumnWidth={320}
           maxColumns={4}
+          gap={16}
           fallbackClassName={styles.dreamsGrid}
           estimateWeight={(d) =>
-            160 +
-            (d.imageUrl ? 160 : 0) +
-            Math.ceil((d.title?.length || 0) / 30) * 18 +
-            Math.ceil((d.description?.length || 0) / 34) * 18 +
-            Math.ceil((d.whyItMatters?.length || 0) / 34) * 18
+            150 +
+            (d.imageUrl ? 110 : 0) +
+            Math.ceil((d.title?.length || 0) / 32) * 18 +
+            Math.ceil((d.description?.length || 0) / 38) * 16 +
+            Math.ceil((d.whyItMatters?.length || 0) / 40) * 14
           }
           renderItem={(d) => {
             const area = activeAreas.find((a) => a.id === d.lifeAreaId);
-            const statusInfo = STATUS_CONFIG[d.status] || STATUS_CONFIG.dream;
+            const statusLabel = STATUS_LABELS[d.status] || STATUS_LABELS.dream;
 
             const isSelected = selectedDreamIds.has(d.id);
             const isSelectionActive = isSelectMode || selectedDreamIds.size > 0;
+            const showDistinctWhy =
+              Boolean(d.whyItMatters?.trim()) &&
+              d.whyItMatters.trim().toLowerCase() !== (d.description || '').trim().toLowerCase();
+
+            const linkedGoals = goals.filter((g) => g.parentDreamId === d.id);
+            const completedGoals = linkedGoals.filter((g) => g.status === 'completed' || g.progress === 100);
+            const isAutomated = linkedGoals.length > 0;
+            const computedMomentum = isAutomated
+              ? Math.round(linkedGoals.reduce((sum, g) => sum + (g.progress || 0), 0) / linkedGoals.length)
+              : (d.progress ?? (d.status === 'achieved' ? 100 : 0));
 
             return (
               <article
                 key={d.id}
-                className={styles.dreamCard}
+                className={`${styles.dreamCard} ${isSelected ? styles.dreamCardSelected : ''}`}
                 onClick={(e) => {
                   if (shouldToggleSelectionOnCardClick(e, isSelectionActive)) {
                     toggleSelectDream(d.id);
                   }
                 }}
-                style={{
-                  background: isSelected ? 'var(--color-surface-2)' : undefined,
-                  boxShadow: isSelected ? '0 0 0 1.5px var(--color-accent)' : undefined,
-                  borderColor: isSelected ? 'var(--color-accent)' : undefined,
-                  cursor: isSelectionActive ? 'pointer' : undefined,
-                }}
+                style={{ cursor: isSelectionActive ? 'pointer' : undefined }}
               >
                 {d.imageUrl && (
                   <img src={d.imageUrl} alt={d.title} className={styles.cardCover} />
@@ -415,15 +421,16 @@ export default function DreamsPage() {
 
                 <div className={styles.cardBody}>
                   <div className={styles.cardTopRow}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div className={styles.tagsRow}>
                       <SelectCheckbox
                         checked={isSelected}
                         onToggle={() => toggleSelectDream(d.id)}
-                        selectionMode={isSelectMode || selectedDreamIds.size > 0}
+                        selectionMode={isSelectionActive}
                         ariaLabel={`Select dream ${d.title}`}
                       />
-                      <span className={`${styles.statusBadge} ${statusInfo.className}`}>
-                        {statusInfo.label}
+                      <span className={styles.statusBadge}>
+                        <span className={`${styles.statusDot} ${styles[`dot_${d.status}`] || styles.dot_dream}`} />
+                        <span>{statusLabel}</span>
                       </span>
                     </div>
 
@@ -436,106 +443,114 @@ export default function DreamsPage() {
                         className={styles.fileActionBtn}
                       />
                       <button
+                        type="button"
                         className={styles.actionBtn}
                         onClick={() => openEditModal(d)}
                         title="Edit Dream"
+                        aria-label={`Edit ${d.title}`}
                       >
-                        <Edit2 size={14} />
+                        <Edit2 size={13} />
                       </button>
 
                       <button
+                        type="button"
                         className={`${styles.actionBtn} ${styles.deleteBtn}`}
                         onClick={async () => {
-                          if (await confirmDialog({ title: 'Delete Dream', message: `Are you sure you want to delete "${d.title}"? This cannot be undone.`, confirmLabel: 'Delete' })) {
+                          if (
+                            await confirmDialog({
+                              title: 'Delete Dream',
+                              message: `Are you sure you want to delete "${d.title}"? This cannot be undone.`,
+                              confirmLabel: 'Delete',
+                            })
+                          ) {
                             deleteDream(d.id);
                           }
                         }}
                         title="Delete Dream"
+                        aria-label={`Delete ${d.title}`}
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={13} />
                       </button>
                     </div>
                   </div>
 
                   <div className={styles.dreamTitleGroup}>
-                    <h3 className={styles.dreamTitle}><AutoLinkText text={d.title} /></h3>
-                    {d.description && <p className={styles.dreamDesc}><AutoLinkText text={d.description} /></p>}
+                    <h3 className={styles.dreamTitle}>
+                      <AutoLinkText text={d.title} />
+                    </h3>
+                    {d.description && (
+                      <p className={styles.dreamDesc}>
+                        <AutoLinkText text={d.description} />
+                      </p>
+                    )}
+                    {showDistinctWhy && (
+                      <p className={styles.whyQuote} title={`Why: ${d.whyItMatters}`}>
+                        <AutoLinkText text={d.whyItMatters} />
+                      </p>
+                    )}
+                    {d.notes && (
+                      <p className={styles.notesText}>
+                        <AutoLinkText text={d.notes} />
+                      </p>
+                    )}
                   </div>
 
-                  {d.whyItMatters && (
-                    <p className={styles.whyQuote}>
-                      <AutoLinkText text={d.whyItMatters} />
-                    </p>
-                  )}
-
-                  {d.notes && (
-                    <p className={styles.notesText}>
-                      <AutoLinkText text={d.notes} />
-                    </p>
-                  )}
-
                   {/* ── Minimal Progress Line ── */}
-                  {(() => {
-                    const linkedGoals = goals.filter((g) => g.parentDreamId === d.id);
-                    const completedGoals = linkedGoals.filter((g) => g.status === 'completed' || g.progress === 100);
-                    const isAutomated = linkedGoals.length > 0;
-                    const computedMomentum = isAutomated
-                      ? Math.round(linkedGoals.reduce((sum, g) => sum + (g.progress || 0), 0) / linkedGoals.length)
-                      : (d.progress ?? (d.status === 'achieved' ? 100 : 0));
-
-                    return (
-                      <div className={styles.progressSection}>
-                        <div className={styles.progressHeader}>
-                          <span className={styles.progressLabel}>
-                            {isAutomated
-                              ? `${completedGoals.length}/${linkedGoals.length} goals`
-                              : 'Progress'}
-                          </span>
-                          <span className={styles.progressValue}>{computedMomentum}%</span>
-                        </div>
-                        <div className={styles.progressBarTrack}>
-                          <div
-                            className={styles.progressBarFill}
-                            style={{ width: `${computedMomentum}%` }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })()}
+                  <div className={styles.progressSection}>
+                    <div className={styles.progressHeader}>
+                      <span className={styles.progressLabel}>
+                        {isAutomated
+                          ? `${completedGoals.length}/${linkedGoals.length} ${linkedGoals.length === 1 ? 'goal' : 'goals'}`
+                          : 'Progress'}
+                      </span>
+                      <span className={styles.progressValue}>{computedMomentum}%</span>
+                    </div>
+                    <div className={styles.progressBarTrack}>
+                      <div
+                        className={styles.progressBarFill}
+                        style={{ width: `${computedMomentum}%` }}
+                      />
+                    </div>
+                  </div>
 
                   <div className={styles.cardFooter}>
-                    {area ? (
-                      <span className={styles.lifeAreaText}>
-                        <span className={styles.areaDot} style={{ background: area.color }} />
-                        <span>{area.name}</span>
-                      </span>
-                    ) : (
-                      <span className={styles.generalArea}>General</span>
-                    )}
-
-                    <div className={styles.footerRight}>
-                      {d.targetDate && (
-                        <span className={styles.targetDate}>{d.targetDate}</span>
+                    <div className={styles.footerLeft}>
+                      {area ? (
+                        <span className={styles.lifeAreaText}>
+                          <span className={styles.areaDot} style={{ backgroundColor: area.color }} />
+                          <span className={styles.areaName}>{area.name}</span>
+                        </span>
+                      ) : (
+                        <span className={styles.generalArea}>General</span>
                       )}
 
-                      <div className={styles.bridgeGroup}>
-                        <button
-                          type="button"
-                          className={styles.bridgeBtn}
-                          onClick={() => openBridge('goal', d)}
-                          title="Create a Goal from this Dream"
-                        >
-                          + Goal
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.bridgeBtn}
-                          onClick={() => openBridge('task', d)}
-                          title="Create a starter Task for this Dream"
-                        >
-                          + Task
-                        </button>
-                      </div>
+                      {d.targetDate && (
+                        <>
+                          <span className={styles.metaDot} aria-hidden="true">·</span>
+                          <span className={styles.targetDate} title={`Target date: ${d.targetDate}`}>
+                            {formatTargetDate(d.targetDate)}
+                          </span>
+                        </>
+                      )}
+                    </div>
+
+                    <div className={styles.bridgeGroup}>
+                      <button
+                        type="button"
+                        className={styles.bridgeBtn}
+                        onClick={() => openBridge('goal', d)}
+                        title="Create a Goal from this Dream"
+                      >
+                        + Goal
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.bridgeBtn}
+                        onClick={() => openBridge('task', d)}
+                        title="Create a starter Task for this Dream"
+                      >
+                        + Task
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -553,12 +568,12 @@ export default function DreamsPage() {
               <h2 className={styles.modalTitle}>
                 {editingDream ? 'Edit Dream' : 'New Dream Vision'}
               </h2>
-              <button className={styles.closeBtn} onClick={() => setModalOpen(false)}>
+              <button type="button" className={styles.closeBtn} onClick={() => setModalOpen(false)} aria-label="Close">
                 <X size={20} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+            <form onSubmit={handleSubmit} className={styles.modalForm}>
               <div className={styles.formGroup}>
                 <label className={styles.label} htmlFor="dream-title">Dream Title</label>
                 <input
@@ -586,7 +601,7 @@ export default function DreamsPage() {
               </div>
 
               <div className={styles.formGroup}>
-                <label className={styles.label} htmlFor="dream-desc">Description & Context (Optional)</label>
+                <label className={styles.label} htmlFor="dream-desc">Description &amp; Context (Optional)</label>
                 <textarea
                   id="dream-desc"
                   className={styles.textarea}
@@ -609,7 +624,7 @@ export default function DreamsPage() {
                     <option value="planning">Planning (Defining Path)</option>
                     <option value="active">Active (Currently Pursuing)</option>
                     <option value="paused">Paused (On Hold)</option>
-                    <option value="achieved">Achieved ✓ (Realized)</option>
+                    <option value="achieved">Achieved (Realized)</option>
                     <option value="archived">Archived</option>
                   </select>
                 </div>
@@ -622,7 +637,7 @@ export default function DreamsPage() {
                     value={lifeAreaId}
                     onChange={(e) => setLifeAreaId(e.target.value)}
                   >
-                    <option value="">-- Select Life Area --</option>
+                    <option value="">Select Life Area</option>
                     {activeAreas.map((a) => (
                       <option key={a.id} value={a.id}>
                         {a.name}
@@ -634,7 +649,7 @@ export default function DreamsPage() {
 
               <div className={styles.gridTwo}>
                 <div className={styles.formGroup}>
-                  <label className={styles.label} htmlFor="dream-target-date">Target Realization Date (Optional)</label>
+                  <label className={styles.label} htmlFor="dream-target-date">Target Date (Optional)</label>
                   <input
                     id="dream-target-date"
                     type="date"
@@ -645,7 +660,7 @@ export default function DreamsPage() {
                 </div>
 
                 <div className={styles.formGroup}>
-                  <label className={styles.label} htmlFor="dream-image">Vision Cover Image URL (Optional)</label>
+                  <label className={styles.label} htmlFor="dream-image">Cover Image URL (Optional)</label>
                   <input
                     id="dream-image"
                     type="url"
@@ -658,7 +673,7 @@ export default function DreamsPage() {
               </div>
 
               <div className={styles.formGroup}>
-                <label className={styles.label} htmlFor="dream-notes">Inspiration Notes & Ideas (Optional)</label>
+                <label className={styles.label} htmlFor="dream-notes">Inspiration Notes &amp; Ideas (Optional)</label>
                 <textarea
                   id="dream-notes"
                   className={styles.textarea}
@@ -681,79 +696,54 @@ export default function DreamsPage() {
         </div>
       )}
 
-      {/* ── 1-Click ADHD Quick Bridge Modal ── */}
+      {/* ── Quick Bridge Modal ── */}
       {quickBridge && (
         <div className={styles.modalOverlay} onClick={() => setQuickBridge(null)}>
-          <div className={styles.modalCard} onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px' }}>
+          <div className={styles.modalCard} onClick={(e) => e.stopPropagation()} style={{ maxWidth: '460px' }}>
             <div className={styles.modalHeader}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span
-                  style={{
-                    padding: '3px 8px',
-                    borderRadius: '6px',
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    background: quickBridge.type === 'goal' ? 'rgba(245, 158, 11, 0.15)' : 'rgba(16, 185, 129, 0.15)',
-                    color: quickBridge.type === 'goal' ? '#fbbf24' : '#34d399',
-                    border: `1px solid ${quickBridge.type === 'goal' ? 'rgba(245, 158, 11, 0.35)' : 'rgba(16, 185, 129, 0.35)'}`,
-                  }}
-                >
-                  {quickBridge.type === 'goal' ? 'Dream → Goal' : 'Dream → Task'}
-                </span>
-              </div>
-              <button className={styles.closeBtn} onClick={() => setQuickBridge(null)}>
+              <span className={styles.bridgeModalTag}>
+                {quickBridge.type === 'goal' ? 'Dream → Goal' : 'Dream → Task'}
+              </span>
+              <button type="button" className={styles.closeBtn} onClick={() => setQuickBridge(null)} aria-label="Close">
                 <X size={18} />
               </button>
             </div>
 
-            <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
-              Connected to Dream: <strong style={{ color: 'var(--color-text)' }}>{quickBridge.dream.title}</strong>
+            <div className={styles.bridgeSubtext}>
+              Linked to dream: <strong>{quickBridge.dream.title}</strong>
             </div>
 
-            <form onSubmit={handleBridgeSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <form onSubmit={handleBridgeSubmit} className={styles.modalForm}>
               <div className={styles.formGroup}>
                 <label className={styles.label}>
-                  {quickBridge.type === 'goal' ? 'Goal Quest Name (1–3 Months)' : '15-Minute Action Task'}
+                  {quickBridge.type === 'goal' ? 'Goal Milestone (1–3 Months)' : 'Action Step'}
                 </label>
                 <input
                   type="text"
                   className={styles.input}
                   value={bridgeTitle}
                   onChange={(e) => setBridgeTitle(e.target.value)}
-                  placeholder={quickBridge.type === 'goal' ? 'e.g. Finish prototype v1' : 'e.g. Spend 15 mins drafting notes'}
+                  placeholder={
+                    quickBridge.type === 'goal'
+                      ? 'e.g. Finish prototype v1'
+                      : 'e.g. Draft initial concept notes (15m)'
+                  }
                   required
                   autoFocus
                 />
               </div>
 
-              <div
-                style={{
-                  background: 'var(--color-surface-2)',
-                  border: '1px solid var(--color-border-subtle)',
-                  borderRadius: '10px',
-                  padding: '10px 12px',
-                  fontSize: '11.5px',
-                  color: 'var(--color-text-muted)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                }}
-              >
-                <span>
-                  {quickBridge.type === 'goal'
-                    ? 'Pre-configured as an in-progress 90-day goal linked to this dream.'
-                    : 'Pre-configured as a 25-minute task added straight to your Tasks To Do.'}
-                </span>
+              <div className={styles.bridgeHint}>
+                {quickBridge.type === 'goal'
+                  ? 'Creates an in-progress 90-day goal connected to this dream.'
+                  : 'Creates a focused 25-minute task in Tasks To Do.'}
               </div>
 
               <div className={styles.modalFooter}>
                 <button type="button" className={styles.btnSecondary} onClick={() => setQuickBridge(null)}>
                   Cancel
                 </button>
-                <button
-                  type="submit"
-                  className={styles.btnCreate}
-                >
+                <button type="submit" className={styles.btnCreate}>
                   {quickBridge.type === 'goal' ? 'Create Goal' : 'Add Task'}
                 </button>
               </div>
@@ -769,7 +759,7 @@ export default function DreamsPage() {
         </div>
       )}
 
-      {/* ── Professional Bulk Action Bar ── */}
+      {/* ── Bulk Action Bar ── */}
       <BulkActionBar
         selectedCount={selectedDreamIds.size}
         totalCount={filteredDreams.length}
