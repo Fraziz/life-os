@@ -65,6 +65,7 @@ import {
 } from '@/utils/soundAndDopamine';
 import type { Task, FocusModeType, KnowledgeDocument } from '@/types';
 import { sanitizeRichHtml } from '@/utils/htmlSanitizer';
+import { formatTagLabel } from '@/utils/tagUtils';
 import ContextualTourBanner from '@/components/tour/ContextualTourBanner';
 import styles from './page.module.css';
 
@@ -1323,7 +1324,7 @@ export default function FocusPage() {
                       {activeDoc.tags
                         .filter((t) => t.toLowerCase() !== 'video-lesson')
                         .map((t) => (
-                          <span key={t} className={styles.bookTag}>#{t}</span>
+                          <span key={t} className={styles.bookTag}>{formatTagLabel(t)}</span>
                         ))}
                     </div>
                   )}
@@ -2485,8 +2486,8 @@ export default function FocusPage() {
                           {doc.tags && doc.tags.length > 0 && (
                             <div style={{ display: 'flex', gap: '4px', marginTop: '4px', flexWrap: 'wrap' }}>
                               {doc.tags.map((t) => (
-                                <span key={t} style={{ fontSize: '10px', color: 'var(--color-text-faint)', background: 'var(--color-surface)', padding: '1px 6px', borderRadius: '4px' }}>
-                                  #{t}
+                                <span key={t} style={{ fontSize: '10px', color: 'var(--color-text-muted)', background: 'var(--color-surface)', border: '1px solid var(--color-border-subtle)', padding: '1px 7px', borderRadius: '999px' }}>
+                                  {formatTagLabel(t)}
                                 </span>
                               ))}
                             </div>
@@ -2665,8 +2666,8 @@ export default function FocusPage() {
                           {doc.tags && doc.tags.length > 0 && (
                             <div style={{ display: 'flex', gap: '4px', marginTop: '4px', flexWrap: 'wrap' }}>
                               {doc.tags.map((t) => (
-                                <span key={t} style={{ fontSize: '10px', color: 'var(--color-text-faint)', background: 'var(--color-surface)', padding: '1px 6px', borderRadius: '4px' }}>
-                                  #{t}
+                                <span key={t} style={{ fontSize: '10px', color: 'var(--color-text-muted)', background: 'var(--color-surface)', border: '1px solid var(--color-border-subtle)', padding: '1px 7px', borderRadius: '999px' }}>
+                                  {formatTagLabel(t)}
                                 </span>
                               ))}
                             </div>

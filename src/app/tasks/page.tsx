@@ -782,52 +782,71 @@ export default function TasksPage() {
           )}
         </div>
 
-        {/* ── Hierarchy Breadcrumb: Goal › Milestone › Project ── */}
-        <div className={styles.tagsRow}>
-          {/* Breadcrumb chain */}
-          {(parentGoal || parentMilestone || parentProject) ? (
-            <span className={styles.breadcrumbChain}>
-              {parentGoal && (
-                <span className={styles.goalBreadcrumbChip} title={`Goal: ${parentGoal.title}`}>
-                  <span style={{ opacity: 0.85, fontWeight: 700 }}>Goal:</span>
-                  <span>{parentGoal.title}</span>
+        {/* ── Hierarchy & Formal Tag Pills (No # Hashtags, Deduplicated) ── */}
+        {(() => {
+          const usedNames = new Set(
+            [parentGoal?.title, parentMilestone?.title, parentProject?.title]
+              .filter(Boolean)
+              .map((s) => String(s).trim().toLowerCase())
+          );
+          const cleanTags = (Array.isArray(task.tags) ? task.tags : []).filter((tg) => {
+            const norm = String(tg || '').trim().toLowerCase();
+            if (!norm || norm === 'do-it-now') return false;
+            if (usedNames.has(norm)) return false;
+            usedNames.add(norm);
+            return true;
+          });
+
+          return (
+            <div className={styles.tagsRow}>
+              {parentGoal || parentMilestone || parentProject ? (
+                <span className={styles.breadcrumbChain}>
+                  {parentGoal && (
+                    <span className={styles.goalBreadcrumbChip} title={`Goal: ${parentGoal.title}`}>
+                      <span className={`${styles.chipDot} ${styles.chipDotGoal}`} />
+                      <span className={styles.chipKindLabel}>Goal</span>
+                      <span className={styles.chipText}>{parentGoal.title}</span>
+                    </span>
+                  )}
+                  {parentMilestone && (
+                    <span
+                      className={styles.milestoneBreadcrumbChip}
+                      title={`Milestone: ${parentMilestone.title}`}
+                    >
+                      <span className={`${styles.chipDot} ${styles.chipDotMilestone}`} />
+                      <span className={styles.chipKindLabel}>Milestone</span>
+                      <span className={styles.chipText}>{parentMilestone.title}</span>
+                    </span>
+                  )}
+                  {parentProject && (
+                    <span
+                      className={styles.parentProjectChip}
+                      title={`Project: ${parentProject.title}`}
+                    >
+                      <span className={`${styles.chipDot} ${styles.chipDotProject}`} />
+                      <span className={styles.chipKindLabel}>Project</span>
+                      <span className={styles.chipText}>{parentProject.title}</span>
+                    </span>
+                  )}
                 </span>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.assignHierarchyBtn}
+                  onClick={() => openEditModal(task)}
+                  title="Assign to Goal or Project"
+                >
+                  + Link Goal / Project
+                </button>
               )}
-              {parentGoal && (parentMilestone || parentProject) && (
-                <span className={styles.breadcrumbArrow}>›</span>
-              )}
-              {parentMilestone && (
-                <span className={styles.milestoneBreadcrumbChip} title={`Milestone: ${parentMilestone.title}`}>
-                  <span style={{ opacity: 0.85, fontWeight: 700 }}>Milestone:</span>
-                  <span>{parentMilestone.title}</span>
+              {cleanTags.map((tg) => (
+                <span key={tg} className={styles.tagChip}>
+                  {formatTagLabel(tg)}
                 </span>
-              )}
-              {parentMilestone && parentProject && (
-                <span className={styles.breadcrumbArrow}>›</span>
-              )}
-              {parentProject && (
-                <span className={styles.parentProjectChip} title={`Project: ${parentProject.title}`}>
-                  <span style={{ opacity: 0.85, fontWeight: 700 }}>Project:</span>
-                  <span>{parentProject.title}</span>
-                </span>
-              )}
-            </span>
-          ) : (
-            <button
-              type="button"
-              className={styles.assignHierarchyBtn}
-              onClick={() => openEditModal(task)}
-              title="Assign to Goal or Project"
-            >
-              + Link Goal / Project
-            </button>
-          )}
-          {(Array.isArray(task.tags) ? task.tags : []).map((tg) => (
-            <span key={tg} className={styles.tagChip}>
-              #{formatTagLabel(tg)}
-            </span>
-          ))}
-        </div>
+              ))}
+            </div>
+          );
+        })()}
 
         {/* ── Card Footer ── */}
         <div className={styles.taskFooter}>

@@ -969,17 +969,17 @@
 .taskCard {
   background: var(--color-surface);
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md, 8px);
-  padding: 12px 14px;
+  border-radius: var(--radius-lg, 12px);
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  gap: 8px;
+  box-shadow: var(--shadow-sm);
   transition: transform var(--transition-spring), border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
 }
 
 .taskCard:hover {
-  transform: translateY(-2px);
+  transform: translateY(-1px);
   border-color: var(--color-border);
   box-shadow: var(--shadow-md);
 }
@@ -1127,33 +1127,53 @@
 }
 
 .priorityBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 10px;
   font-weight: 600;
-  padding: 1px 6px;
-  border-radius: var(--radius-sm);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border-subtle);
+  color: var(--color-text-muted);
+  text-transform: capitalize;
+  letter-spacing: 0.01em;
   flex-shrink: 0;
 }
 
+.priorityBadge::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--color-text-faint);
+}
+
 .priorityBadge.urgent {
-  background: rgba(239, 68, 68, 0.12);
-  color: #ef4444;
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+.priorityBadge.urgent::before {
+  background: var(--color-danger, #ef4444);
 }
 
 .priorityBadge.high {
-  background: rgba(245, 158, 11, 0.12);
-  color: #f59e0b;
+  color: var(--color-text);
 }
 
-.priorityBadge.medium {
-  background: rgba(59, 130, 246, 0.12);
-  color: #3b82f6;
+.priorityBadge.high::before {
+  background: var(--color-warning, #f59e0b);
 }
 
-.priorityBadge.low {
-  background: rgba(100, 116, 139, 0.12);
-  color: #94a3b8;
+.priorityBadge.medium::before {
+  background: var(--color-accent);
+}
+
+.priorityBadge.low::before {
+  background: var(--color-text-faint);
 }
 
 .subtaskBadgeBtn {
@@ -1247,88 +1267,7 @@
   padding: 2px 0;
 }
 
-.tagsRow {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-
-.tagChip {
-  font-size: 10px;
-  font-weight: 500;
-  background: var(--color-surface-2);
-  color: var(--color-text-muted);
-  padding: 1.5px 7px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--color-border-subtle);
-  transition: all var(--transition-fast, 140ms ease);
-  display: inline-flex;
-  align-items: center;
-  user-select: none;
-}
-
-.tagChip:hover {
-  background: var(--color-surface-3);
-  color: var(--color-text);
-  border-color: var(--color-border);
-}
-
-.goalBreadcrumbChip {
-  font-size: 10px;
-  font-weight: 600;
-  color: #f5a623;
-  background: rgba(245, 166, 35, 0.1);
-  padding: 1px 7px;
-  border-radius: var(--radius-sm);
-  border: 1px solid rgba(245, 166, 35, 0.25);
-  max-width: 140px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.milestoneBreadcrumbChip {
-  font-size: 10px;
-  font-weight: 600;
-  color: #22d3a5;
-  background: rgba(34, 211, 165, 0.1);
-  padding: 1px 7px;
-  border-radius: var(--radius-sm);
-  border: 1px solid rgba(34, 211, 165, 0.25);
-  max-width: 140px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.breadcrumbChain {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-
-.breadcrumbArrow {
-  font-size: 12px;
-  color: var(--color-text-faint);
-  line-height: 1;
-  user-select: none;
-}
-
-.parentProjectChip {
-  font-size: 10px;
-  font-weight: 500;
-  color: var(--color-accent-light);
-  background: rgba(165, 148, 255, 0.1);
-  padding: 1px 6px;
-  border-radius: var(--radius-sm);
-  border: 1px solid rgba(165, 148, 255, 0.2);
-  max-width: 140px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+/* Legacy duplicate chip block removed — unified below */
 
 .taskFooter {
   display: flex;
@@ -1694,151 +1633,141 @@
   }
 }
 
-/* ── Task Hierarchy Breadcrumbs & Badges ── */
+/* ── Formal Executive Hierarchy & Tag Pills (Uniform Neutral Surfaces + Micro-Dots) ── */
 .tagsRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-top: 8px;
-  margin-bottom: 6px;
+  margin: 2px 0 0;
 }
 
 .breadcrumbChain {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   flex-wrap: wrap;
-  font-size: 0.72rem;
 }
 
-.goalBreadcrumbChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  background: rgba(245, 166, 35, 0.08);
-  color: #d97706;
-  border: 1px solid rgba(245, 166, 35, 0.25);
-  border-radius: var(--radius-sm, 6px);
-  font-weight: 600;
-  font-size: 0.72rem;
-  max-width: 240px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-:global([data-theme='dark']) .goalBreadcrumbChip {
-  color: #f5a623;
-  background: rgba(245, 166, 35, 0.12);
-  border-color: rgba(245, 166, 35, 0.3);
-}
-
-.milestoneBreadcrumbChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  background: rgba(34, 211, 165, 0.08);
-  color: #0d9488;
-  border: 1px solid rgba(34, 211, 165, 0.25);
-  border-radius: var(--radius-sm, 6px);
-  font-weight: 500;
-  font-size: 0.72rem;
-  max-width: 180px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-:global([data-theme='dark']) .milestoneBreadcrumbChip {
-  color: #22d3a5;
-  background: rgba(34, 211, 165, 0.12);
-  border-color: rgba(34, 211, 165, 0.3);
-}
-
+.goalBreadcrumbChip,
+.milestoneBreadcrumbChip,
 .parentProjectChip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  background: rgba(165, 148, 255, 0.08);
-  color: #6366f1;
-  border: 1px solid rgba(165, 148, 255, 0.25);
-  border-radius: var(--radius-sm, 6px);
-  font-weight: 600;
-  font-size: 0.72rem;
-  max-width: 200px;
+  gap: 5px;
+  height: 23px;
+  padding: 0 9px;
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: 500;
+  max-width: 230px;
+  overflow: hidden;
+}
+
+.chipDot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.chipDotGoal {
+  background: var(--color-warning, #f59e0b);
+}
+
+.chipDotMilestone {
+  background: var(--color-success, #22c55e);
+}
+
+.chipDotProject {
+  background: var(--color-accent);
+}
+
+.chipKindLabel {
+  color: var(--color-text-muted);
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.chipKindLabel::after {
+  content: '·';
+  margin-left: 4px;
+  color: var(--color-text-faint);
+}
+
+.chipText {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-:global([data-theme='dark']) .parentProjectChip {
-  color: var(--color-accent-light, #a594ff);
-  background: rgba(165, 148, 255, 0.12);
-  border-color: rgba(165, 148, 255, 0.3);
+  color: var(--color-text);
+  font-weight: 500;
 }
 
 .compactGoalChip {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 1px 6px;
-  background: rgba(245, 166, 35, 0.08);
-  color: #d97706;
-  border: 1px solid rgba(245, 166, 35, 0.25);
-  border-radius: 4px;
+  gap: 4px;
+  padding: 1px 7px;
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-full);
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
-:global([data-theme='dark']) .compactGoalChip {
-  color: #f5a623;
-  background: rgba(245, 166, 35, 0.12);
-}
-
 .breadcrumbArrow {
-  color: var(--color-text-muted);
+  color: var(--color-text-faint);
   font-size: 0.72rem;
-  opacity: 0.6;
   user-select: none;
 }
 
 .tagChip {
   display: inline-flex;
   align-items: center;
-  padding: 2px 6px;
+  height: 23px;
+  padding: 0 9px;
   background: var(--color-surface-2);
   color: var(--color-text-muted);
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-sm, 6px);
-  font-size: 0.68rem;
+  border-radius: var(--radius-full);
+  font-size: 11px;
   font-weight: 500;
+  white-space: nowrap;
+  transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.tagChip:hover {
+  background: var(--color-surface-hover);
+  border-color: var(--color-border);
+  color: var(--color-text);
 }
 
 .assignHierarchyBtn {
   display: inline-flex;
   align-items: center;
+  height: 23px;
   gap: 4px;
-  padding: 2px 8px;
+  padding: 0 9px;
   background: transparent;
   color: var(--color-text-muted);
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-sm, 6px);
-  font-size: 0.68rem;
+  border-radius: var(--radius-full);
+  font-size: 11px;
   font-weight: 500;
   cursor: pointer;
-  transition: all var(--transition-fast, 150ms ease);
+  transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 }
 
 .assignHierarchyBtn:hover {
   background: var(--color-surface-2);
-  color: var(--color-accent);
-  border-color: var(--color-accent);
+  color: var(--color-text);
+  border-color: var(--color-border);
 }
 
 
