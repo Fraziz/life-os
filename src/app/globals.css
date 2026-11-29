@@ -190,30 +190,35 @@
 /* ── Theme 1: Architectural Stone Canvas + Elevated Paper Surfaces (Light Mode - Default) ── */
 :root,
 [data-theme='light'] {
-  --color-bg:             #eceff4;
-  --color-surface:        #f7f9fc;
-  --color-surface-2:      #e3e8f0;
-  --color-surface-3:      #d6dee9;
-  --color-surface-hover:  #cbd4e1;
-  --color-control-bg:     #fbfdff;
+  --color-bg:             #eef1f6;
+  --color-surface:        #fafbfd;
+  --color-surface-2:      #e4e9f1;
+  --color-surface-3:      #d6dde8;
+  --color-surface-hover:  #cad3e1;
+  --color-control-bg:     #ffffff;
 
-  --color-border:         #cbd4e1;
-  --color-border-subtle:  #dce3ed;
+  --color-border:         #c5cfde;
+  --color-border-subtle:  #d8e0ec;
+  --color-border-hover:   #aebad0;
+  --color-border-strong:  #9aa8c0;
   --color-border-focus:   #0f172a;
 
   --color-text:           #0f172a;
-  --color-text-muted:     #475569;
-  --color-text-faint:     #768499;
+  --color-text-secondary: #334155;
+  --color-text-muted:     #334155;
+  --color-text-faint:     #526075;
   --color-text-inverse:   #ffffff;
 
+  --color-primary:        var(--color-accent);
   --color-accent:         #0f172a;
   --color-accent-light:   #1e293b;
-  --color-accent-dim:     rgba(15, 23, 42, 0.07);
-  --color-accent-glow:    rgba(15, 23, 42, 0.10);
+  --color-accent-subtle:  var(--color-accent-dim);
+  --color-accent-dim:     rgba(15, 23, 42, 0.08);
+  --color-accent-glow:    rgba(15, 23, 42, 0.12);
   --color-accent-hover:   #1e293b;
 
-  --color-card-sheen:     rgba(255, 255, 255, 0.65);
-  --ambient-glow-color:   rgba(255, 255, 255, 0.45);
+  --color-card-sheen:     rgba(255, 255, 255, 0.72);
+  --ambient-glow-color:   rgba(255, 255, 255, 0.5);
 
   --color-badge-blue-bg:  var(--color-surface-2);
   --color-badge-blue-txt: var(--color-text-muted);
@@ -224,14 +229,14 @@
   --color-badge-amber-bg: var(--color-surface-2);
   --color-badge-amber-txt:var(--color-text-muted);
 
-  --color-success:        #059669;
-  --color-success-dim:    rgba(5, 150, 105, 0.09);
-  --color-warning:        #b45309;
-  --color-warning-dim:    rgba(180, 83, 9, 0.09);
-  --color-danger:         #dc2626;
-  --color-danger-dim:     rgba(220, 38, 38, 0.09);
-  --color-info:           #334155;
-  --color-info-dim:       rgba(51, 65, 85, 0.09);
+  --color-success:        #047857;
+  --color-success-dim:    rgba(4, 120, 87, 0.10);
+  --color-warning:        #9a4706;
+  --color-warning-dim:    rgba(154, 71, 6, 0.10);
+  --color-danger:         #b91c1c;
+  --color-danger-dim:     rgba(185, 28, 28, 0.10);
+  --color-info:           #1d4ed8;
+  --color-info-dim:       rgba(29, 78, 216, 0.10);
 
   --color-lavender-card:  var(--color-surface);
   --color-lavender-border:var(--color-border-subtle);
@@ -279,17 +284,22 @@
   /* Crisp professional slate borders */
   --color-border:         #282b37;
   --color-border-subtle:  #1c1e28;
+  --color-border-hover:   #363a4a;
+  --color-border-strong:  #43485c;
   --color-border-focus:   #ffffff;
 
   /* Brilliant high-contrast text */
   --color-text:           #f8f9fb;
+  --color-text-secondary: #9da1b2;
   --color-text-muted:     #9da1b2;
-  --color-text-faint:     #5e6378;
+  --color-text-faint:     #6c728a;
   --color-text-inverse:   #0b0c10;
 
   /* Pure White & Silver Accent */
+  --color-primary:        var(--color-accent);
   --color-accent:         #ffffff;
   --color-accent-light:   #f4f5f8;
+  --color-accent-subtle:  var(--color-accent-dim);
   --color-accent-dim:     rgba(255, 255, 255, 0.12);
   --color-accent-glow:    rgba(255, 255, 255, 0.18);
   --color-accent-hover:   #e4e6ed;
@@ -354,26 +364,29 @@
 /*  OS light mode preference sync when no explicit data-theme is set  */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme='dark']) {
-    --color-bg:             #eceff4;
-    --color-surface:        #f7f9fc;
-    --color-surface-2:      #e3e8f0;
-    --color-surface-3:      #d6dee9;
-    --color-surface-hover:  #cbd4e1;
-    --color-control-bg:     #fbfdff;
-    --color-border:         #cbd4e1;
-    --color-border-subtle:  #dce3ed;
+    --color-bg:             #eef1f6;
+    --color-surface:        #fafbfd;
+    --color-surface-2:      #e4e9f1;
+    --color-surface-3:      #d6dde8;
+    --color-surface-hover:  #cad3e1;
+    --color-control-bg:     #ffffff;
+    --color-border:         #c5cfde;
+    --color-border-subtle:  #d8e0ec;
+    --color-border-hover:   #aebad0;
+    --color-border-strong:  #9aa8c0;
     --color-border-focus:   #0f172a;
     --color-text:           #0f172a;
-    --color-text-muted:     #475569;
-    --color-text-faint:     #768499;
+    --color-text-secondary: #334155;
+    --color-text-muted:     #334155;
+    --color-text-faint:     #526075;
     --color-text-inverse:   #ffffff;
     --color-accent:         #0f172a;
     --color-accent-light:   #1e293b;
-    --color-accent-dim:     rgba(15, 23, 42, 0.07);
-    --color-accent-glow:    rgba(15, 23, 42, 0.10);
+    --color-accent-dim:     rgba(15, 23, 42, 0.08);
+    --color-accent-glow:    rgba(15, 23, 42, 0.12);
     --color-accent-hover:   #1e293b;
-    --color-card-sheen:     rgba(255, 255, 255, 0.65);
-    --ambient-glow-color:   rgba(255, 255, 255, 0.45);
+    --color-card-sheen:     rgba(255, 255, 255, 0.72);
+    --ambient-glow-color:   rgba(255, 255, 255, 0.5);
   }
 }
 
@@ -862,25 +875,26 @@ textarea:focus-visible {
 /* ── 1. Fawn & Sky (Cream #F2E8DA · Espresso #3B2418 · Baby Blue #8EC5FF) ── */
 :root[data-theme='light'][data-color-theme='fawn'] {
   --color-bg:             #f2e8da;
-  --color-surface:        #faf5ee;
+  --color-surface:        #fcf8f2;
   --color-surface-2:      #ebe0cf;
   --color-surface-3:      #dfd1bc;
   --color-surface-hover:  #d5c4ac;
-  --color-control-bg:     #fdfaf5;
-  --color-border:         #d4c3ab;
-  --color-border-subtle:  #e3d5c1;
-  --color-border-focus:   #2f76b8;
-  --color-text:           #3b2418;
-  --color-text-muted:     #694b3b;
-  --color-text-faint:     #917464;
-  --color-text-inverse:   #faf5ee;
-  --color-accent:         #2f76b8;
-  --color-accent-light:   #8ec5ff;
-  --color-accent-dim:     rgba(142, 197, 255, 0.24);
-  --color-accent-glow:    rgba(142, 197, 255, 0.34);
-  --color-accent-hover:   #245f99;
-  --color-card-sheen:     rgba(255, 252, 247, 0.65);
-  --ambient-glow-color:   rgba(142, 197, 255, 0.14);
+  --color-control-bg:     #fffdf9;
+  --color-border:         #cbb79c;
+  --color-border-subtle:  #ded0bb;
+  --color-border-focus:   #1d5d9b;
+  --color-text:           #2b180e;
+  --color-text-secondary: #4a3123;
+  --color-text-muted:     #4a3123;
+  --color-text-faint:     #694b3b;
+  --color-text-inverse:   #ffffff;
+  --color-accent:         #1d5d9b;
+  --color-accent-light:   #164a7d;
+  --color-accent-dim:     rgba(142, 197, 255, 0.28);
+  --color-accent-glow:    rgba(142, 197, 255, 0.36);
+  --color-accent-hover:   #164a7d;
+  --color-card-sheen:     rgba(255, 253, 249, 0.72);
+  --ambient-glow-color:   rgba(142, 197, 255, 0.16);
 }
 
 :root[data-theme='dark'][data-color-theme='fawn'] {
@@ -907,25 +921,26 @@ textarea:focus-visible {
 
 /* ── 2. Sorrel & Terracotta (Off-White #F7F5EF · Sage #9CAF88 · Tomato Red #E8412C) ── */
 :root[data-theme='light'][data-color-theme='sorrel'] {
-  --color-bg:             #eff2ea;
-  --color-surface:        #f7f5ef;
-  --color-surface-2:      #e1e7d8;
-  --color-surface-3:      #d2dcc6;
-  --color-surface-hover:  #c5d2b7;
-  --color-control-bg:     #fbfaf6;
-  --color-border:         #c3cfb5;
-  --color-border-subtle:  #d7e0cc;
-  --color-border-focus:   #d93824;
-  --color-text:           #1f281b;
-  --color-text-muted:     #4c5b46;
-  --color-text-faint:     #76876f;
-  --color-text-inverse:   #f7f5ef;
-  --color-accent:         #d93824;
-  --color-accent-light:   #e8412c;
+  --color-bg:             #eef1e8;
+  --color-surface:        #faf9f4;
+  --color-surface-2:      #dfe6d6;
+  --color-surface-3:      #d0dbc4;
+  --color-surface-hover:  #c2cfb4;
+  --color-control-bg:     #fdfcf9;
+  --color-border:         #b9c7a9;
+  --color-border-subtle:  #d0dcc2;
+  --color-border-focus:   #c42f1c;
+  --color-text:           #161f13;
+  --color-text-secondary: #34422f;
+  --color-text-muted:     #34422f;
+  --color-text-faint:     #52614c;
+  --color-text-inverse:   #ffffff;
+  --color-accent:         #c42f1c;
+  --color-accent-light:   #9e2212;
   --color-accent-dim:     rgba(232, 65, 44, 0.11);
   --color-accent-glow:    rgba(232, 65, 44, 0.18);
-  --color-accent-hover:   #b82c1b;
-  --color-card-sheen:     rgba(255, 255, 252, 0.65);
+  --color-accent-hover:   #9e2212;
+  --color-card-sheen:     rgba(255, 255, 252, 0.72);
   --ambient-glow-color:   rgba(156, 175, 136, 0.18);
 }
 
@@ -953,25 +968,26 @@ textarea:focus-visible {
 
 /* ── 3. Pace & Chronometer (Graphite #2B2D31 · Silver #D9DADC · Yellow #FFC93C) ── */
 :root[data-theme='light'][data-color-theme='pace'] {
-  --color-bg:             #e4e6ea;
-  --color-surface:        #f3f4f6;
-  --color-surface-2:      #dadce0;
-  --color-surface-3:      #ccced4;
-  --color-surface-hover:  #c2c5cc;
-  --color-control-bg:     #f9fafb;
-  --color-border:         #c3c6ce;
-  --color-border-subtle:  #d3d5dc;
-  --color-border-focus:   #b07800;
-  --color-text:           #1e2024;
-  --color-text-muted:     #4c5059;
-  --color-text-faint:     #767b86;
+  --color-bg:             #e6e8ec;
+  --color-surface:        #f7f8fa;
+  --color-surface-2:      #dcdfe5;
+  --color-surface-3:      #ced2da;
+  --color-surface-hover:  #c2c7d0;
+  --color-control-bg:     #fcfcfd;
+  --color-border:         #bcc1cb;
+  --color-border-subtle:  #cfd3dc;
+  --color-border-focus:   #8a5a00;
+  --color-text:           #141619;
+  --color-text-secondary: #363a42;
+  --color-text-muted:     #363a42;
+  --color-text-faint:     #545963;
   --color-text-inverse:   #ffffff;
-  --color-accent:         #a87200;
-  --color-accent-light:   #ffc93c;
-  --color-accent-dim:     rgba(255, 201, 60, 0.22);
-  --color-accent-glow:    rgba(255, 201, 60, 0.30);
-  --color-accent-hover:   #8c5e00;
-  --color-card-sheen:     rgba(255, 255, 255, 0.70);
+  --color-accent:         #8a5a00;
+  --color-accent-light:   #6e4700;
+  --color-accent-dim:     rgba(255, 201, 60, 0.26);
+  --color-accent-glow:    rgba(255, 201, 60, 0.34);
+  --color-accent-hover:   #6e4700;
+  --color-card-sheen:     rgba(255, 255, 255, 0.75);
   --ambient-glow-color:   rgba(255, 201, 60, 0.10);
 }
 
@@ -999,25 +1015,26 @@ textarea:focus-visible {
 
 /* ── 4. Travertine & Bronze (Roman Limestone · Umber · Aged Brass) ── */
 :root[data-theme='light'][data-color-theme='champagne'] {
-  --color-bg:             #ede7dd;
-  --color-surface:        #f8f5ef;
-  --color-surface-2:      #e2dacd;
-  --color-surface-3:      #d5cbb9;
-  --color-surface-hover:  #c9bda8;
-  --color-control-bg:     #fcfaf6;
-  --color-border:         #cec3af;
-  --color-border-subtle:  #dfd6c7;
-  --color-border-focus:   #9a6b32;
-  --color-text:           #211e1a;
-  --color-text-muted:     #595247;
-  --color-text-faint:     #877f72;
-  --color-text-inverse:   #f8f5ef;
-  --color-accent:         #9a6b32;
-  --color-accent-light:   #b58243;
-  --color-accent-dim:     rgba(154, 107, 50, 0.11);
+  --color-bg:             #eee8de;
+  --color-surface:        #fbf8f3;
+  --color-surface-2:      #e3dbce;
+  --color-surface-3:      #d6ccba;
+  --color-surface-hover:  #cabda8;
+  --color-control-bg:     #fefcf9;
+  --color-border:         #c6baa4;
+  --color-border-subtle:  #dbd1c0;
+  --color-border-focus:   #7a511f;
+  --color-text:           #1a1713;
+  --color-text-secondary: #3f3930;
+  --color-text-muted:     #3f3930;
+  --color-text-faint:     #5e564a;
+  --color-text-inverse:   #ffffff;
+  --color-accent:         #7a511f;
+  --color-accent-light:   #613f16;
+  --color-accent-dim:     rgba(154, 107, 50, 0.12);
   --color-accent-glow:    rgba(154, 107, 50, 0.18);
-  --color-accent-hover:   #7d5526;
-  --color-card-sheen:     rgba(255, 253, 248, 0.65);
+  --color-accent-hover:   #613f16;
+  --color-card-sheen:     rgba(255, 253, 248, 0.72);
   --ambient-glow-color:   rgba(154, 107, 50, 0.08);
 }
 
@@ -1045,25 +1062,26 @@ textarea:focus-visible {
 
 /* ── 5. Cashmere & Bordeaux (Warm Cashmere · Oxblood Ink · Claret Wine) ── */
 :root[data-theme='light'][data-color-theme='bordeaux'] {
-  --color-bg:             #efeae4;
-  --color-surface:        #f9f6f2;
-  --color-surface-2:      #e5ddd4;
-  --color-surface-3:      #d8cec2;
-  --color-surface-hover:  #ccc0b2;
-  --color-control-bg:     #fcfaf8;
-  --color-border:         #d2c6b8;
-  --color-border-subtle:  #e1d8ce;
-  --color-border-focus:   #8e2438;
-  --color-text:           #26181b;
-  --color-text-muted:     #5e4b4f;
-  --color-text-faint:     #8c777b;
-  --color-text-inverse:   #f9f6f2;
-  --color-accent:         #8e2438;
-  --color-accent-light:   #ab3148;
-  --color-accent-dim:     rgba(142, 36, 56, 0.10);
-  --color-accent-glow:    rgba(142, 36, 56, 0.16);
-  --color-accent-hover:   #701a2a;
-  --color-card-sheen:     rgba(255, 252, 249, 0.65);
+  --color-bg:             #f0ebe5;
+  --color-surface:        #fcfaf7;
+  --color-surface-2:      #e6ded5;
+  --color-surface-3:      #d9cfc4;
+  --color-surface-hover:  #cdc1b4;
+  --color-control-bg:     #fffdfb;
+  --color-border:         #cabdb0;
+  --color-border-subtle:  #ddd3c8;
+  --color-border-focus:   #821d30;
+  --color-text:           #1f1215;
+  --color-text-secondary: #473438;
+  --color-text-muted:     #473438;
+  --color-text-faint:     #665055;
+  --color-text-inverse:   #ffffff;
+  --color-accent:         #821d30;
+  --color-accent-light:   #691525;
+  --color-accent-dim:     rgba(142, 36, 56, 0.11);
+  --color-accent-glow:    rgba(142, 36, 56, 0.17);
+  --color-accent-hover:   #691525;
+  --color-card-sheen:     rgba(255, 252, 249, 0.72);
   --ambient-glow-color:   rgba(142, 36, 56, 0.07);
 }
 
@@ -1091,25 +1109,26 @@ textarea:focus-visible {
 
 /* ── 6. Fjord & Copper (Nordic Mist · Maritime Navy · Burnt Sienna) ── */
 :root[data-theme='light'][data-color-theme='nord'] {
-  --color-bg:             #e7edf2;
-  --color-surface:        #f4f7fa;
-  --color-surface-2:      #dae3eb;
-  --color-surface-3:      #cbd7e2;
-  --color-surface-hover:  #bccbd9;
-  --color-control-bg:     #f9fbfd;
-  --color-border:         #c2d0dd;
-  --color-border-subtle:  #d4e0ea;
-  --color-border-focus:   #c85a32;
-  --color-text:           #16222d;
-  --color-text-muted:     #455869;
-  --color-text-faint:     #738799;
+  --color-bg:             #e8eef3;
+  --color-surface:        #f8fafc;
+  --color-surface-2:      #dce5ed;
+  --color-surface-3:      #ced9e4;
+  --color-surface-hover:  #bfcddb;
+  --color-control-bg:     #fcfdff;
+  --color-border:         #b9c8d6;
+  --color-border-subtle:  #cfdbe7;
+  --color-border-focus:   #a6431e;
+  --color-text:           #101b24;
+  --color-text-secondary: #314353;
+  --color-text-muted:     #314353;
+  --color-text-faint:     #506375;
   --color-text-inverse:   #ffffff;
-  --color-accent:         #c85a32;
-  --color-accent-light:   #de6c43;
+  --color-accent:         #a6431e;
+  --color-accent-light:   #8a3515;
   --color-accent-dim:     rgba(200, 90, 50, 0.11);
   --color-accent-glow:    rgba(200, 90, 50, 0.18);
-  --color-accent-hover:   #a84724;
-  --color-card-sheen:     rgba(255, 255, 255, 0.65);
+  --color-accent-hover:   #8a3515;
+  --color-card-sheen:     rgba(255, 255, 255, 0.72);
   --ambient-glow-color:   rgba(200, 90, 50, 0.07);
 }
 
@@ -1137,25 +1156,26 @@ textarea:focus-visible {
 
 /* ── 7. Nordic Ocean ── */
 :root[data-theme='light'][data-color-theme='ocean'] {
-  --color-bg:             #e4effa;
-  --color-surface:        #f3f8fe;
-  --color-surface-2:      #d6e6f7;
-  --color-surface-3:      #c4daf2;
-  --color-surface-hover:  #b3ceec;
-  --color-control-bg:     #f9fcff;
-  --color-border:         #bcd5ef;
-  --color-border-subtle:  #cee1f6;
+  --color-bg:             #e8f1fb;
+  --color-surface:        #f8fbff;
+  --color-surface-2:      #d8e7f8;
+  --color-surface-3:      #c6dcf3;
+  --color-surface-hover:  #b5d0ed;
+  --color-control-bg:     #ffffff;
+  --color-border:         #b5cfec;
+  --color-border-subtle:  #cbdff5;
   --color-border-focus:   #1d4ed8;
-  --color-text:           #0b1d33;
-  --color-text-muted:     #3b5575;
-  --color-text-faint:     #6b85a3;
+  --color-text:           #091729;
+  --color-text-secondary: #294261;
+  --color-text-muted:     #294261;
+  --color-text-faint:     #496485;
   --color-text-inverse:   #ffffff;
   --color-accent:         #1d4ed8;
-  --color-accent-light:   #2563eb;
+  --color-accent-light:   #1e40af;
   --color-accent-dim:     rgba(29, 78, 216, 0.10);
   --color-accent-glow:    rgba(29, 78, 216, 0.16);
   --color-accent-hover:   #1e40af;
-  --color-card-sheen:     rgba(255, 255, 255, 0.65);
+  --color-card-sheen:     rgba(255, 255, 255, 0.72);
   --ambient-glow-color:   rgba(37, 99, 235, 0.06);
 }
 
@@ -1183,25 +1203,26 @@ textarea:focus-visible {
 
 /* ── 8. Botanical Sage ── */
 :root[data-theme='light'][data-color-theme='sage'] {
-  --color-bg:             #e4f0e8;
-  --color-surface:        #f3f9f5;
-  --color-surface-2:      #d5e7dc;
-  --color-surface-3:      #c3dccd;
-  --color-surface-hover:  #b1d1be;
-  --color-control-bg:     #f9fcfa;
-  --color-border:         #bad9c6;
-  --color-border-subtle:  #cde5d6;
-  --color-border-focus:   #1b6b4a;
-  --color-text:           #0d241a;
-  --color-text-muted:     #3b5c4c;
-  --color-text-faint:     #698a7a;
+  --color-bg:             #e8f2ec;
+  --color-surface:        #f7fbf9;
+  --color-surface-2:      #d7e8de;
+  --color-surface-3:      #c5ddce;
+  --color-surface-hover:  #b3d2bf;
+  --color-control-bg:     #ffffff;
+  --color-border:         #b2d3c0;
+  --color-border-subtle:  #c9e2d3;
+  --color-border-focus:   #165b3e;
+  --color-text:           #0a1d14;
+  --color-text-secondary: #284738;
+  --color-text-muted:     #284738;
+  --color-text-faint:     #476959;
   --color-text-inverse:   #ffffff;
-  --color-accent:         #1b6b4a;
-  --color-accent-light:   #24825b;
-  --color-accent-dim:     rgba(27, 107, 74, 0.10);
-  --color-accent-glow:    rgba(27, 107, 74, 0.16);
-  --color-accent-hover:   #145339;
-  --color-card-sheen:     rgba(255, 255, 255, 0.65);
+  --color-accent:         #165b3e;
+  --color-accent-light:   #114730;
+  --color-accent-dim:     rgba(22, 91, 62, 0.10);
+  --color-accent-glow:    rgba(22, 91, 62, 0.16);
+  --color-accent-hover:   #114730;
+  --color-card-sheen:     rgba(255, 255, 255, 0.72);
   --ambient-glow-color:   rgba(27, 107, 74, 0.06);
 }
 
@@ -1229,25 +1250,26 @@ textarea:focus-visible {
 
 /* ── 9. Warm Espresso & Sand (Zero Glare) ── */
 :root[data-theme='light'][data-color-theme='sand'] {
-  --color-bg:             #efe5d6;
-  --color-surface:        #faf5ed;
-  --color-surface-2:      #e5d7c3;
-  --color-surface-3:      #d8c6ad;
-  --color-surface-hover:  #ccb79a;
-  --color-control-bg:     #fdfbf7;
-  --color-border:         #d4c2a8;
-  --color-border-subtle:  #e3d5c0;
-  --color-border-focus:   #8c4a19;
-  --color-text:           #24180e;
-  --color-text-muted:     #5e4a38;
-  --color-text-faint:     #8c7662;
+  --color-bg:             #f1e8da;
+  --color-surface:        #fcf9f3;
+  --color-surface-2:      #e6d8c5;
+  --color-surface-3:      #d9c7af;
+  --color-surface-hover:  #cdb89c;
+  --color-control-bg:     #fffdfa;
+  --color-border:         #ccb99e;
+  --color-border-subtle:  #dfd1bb;
+  --color-border-focus:   #7c3f12;
+  --color-text:           #1f140b;
+  --color-text-secondary: #473525;
+  --color-text-muted:     #473525;
+  --color-text-faint:     #695340;
   --color-text-inverse:   #ffffff;
-  --color-accent:         #8c4a19;
-  --color-accent-light:   #a65b21;
-  --color-accent-dim:     rgba(140, 74, 25, 0.10);
-  --color-accent-glow:    rgba(140, 74, 25, 0.16);
-  --color-accent-hover:   #6e3912;
-  --color-card-sheen:     rgba(255, 255, 255, 0.65);
+  --color-accent:         #7c3f12;
+  --color-accent-light:   #63310d;
+  --color-accent-dim:     rgba(124, 63, 18, 0.10);
+  --color-accent-glow:    rgba(124, 63, 18, 0.16);
+  --color-accent-hover:   #63310d;
+  --color-card-sheen:     rgba(255, 255, 255, 0.72);
   --ambient-glow-color:   rgba(140, 74, 25, 0.06);
 }
 
@@ -1275,25 +1297,26 @@ textarea:focus-visible {
 
 /* ── 10. Royal Iris (Indigo) ── */
 :root[data-theme='light'][data-color-theme='indigo'] {
-  --color-bg:             #eae8f9;
-  --color-surface:        #f6f5fe;
-  --color-surface-2:      #dcd9f5;
-  --color-surface-3:      #ccc7ee;
-  --color-surface-hover:  #bcb5e6;
-  --color-control-bg:     #fbfbff;
-  --color-border:         #c5c0ec;
-  --color-border-subtle:  #d8d4f4;
-  --color-border-focus:   #4338ca;
-  --color-text:           #151130;
-  --color-text-muted:     #4a4473;
-  --color-text-faint:     #7872a3;
+  --color-bg:             #eceafa;
+  --color-surface:        #f9f8ff;
+  --color-surface-2:      #dedbf6;
+  --color-surface-3:      #cecaef;
+  --color-surface-hover:  #beb8e7;
+  --color-control-bg:     #ffffff;
+  --color-border:         #bdb8e8;
+  --color-border-subtle:  #d4d0f2;
+  --color-border-focus:   #3b30b8;
+  --color-text:           #110d29;
+  --color-text-secondary: #36305c;
+  --color-text-muted:     #36305c;
+  --color-text-faint:     #565080;
   --color-text-inverse:   #ffffff;
-  --color-accent:         #4338ca;
-  --color-accent-light:   #4f46e5;
-  --color-accent-dim:     rgba(67, 56, 202, 0.10);
-  --color-accent-glow:    rgba(67, 56, 202, 0.16);
-  --color-accent-hover:   #3730a3;
-  --color-card-sheen:     rgba(255, 255, 255, 0.65);
+  --color-accent:         #3b30b8;
+  --color-accent-light:   #31279c;
+  --color-accent-dim:     rgba(59, 48, 184, 0.10);
+  --color-accent-glow:    rgba(59, 48, 184, 0.16);
+  --color-accent-hover:   #31279c;
+  --color-card-sheen:     rgba(255, 255, 255, 0.72);
   --ambient-glow-color:   rgba(67, 56, 202, 0.06);
 }
 
@@ -1321,25 +1344,26 @@ textarea:focus-visible {
 
 /* ── 11. Harbor Teal ── */
 :root[data-theme='light'][data-color-theme='teal'] {
-  --color-bg:             #e1f0f0;
-  --color-surface:        #f1f9f9;
-  --color-surface-2:      #d0e7e7;
-  --color-surface-3:      #bddcdc;
-  --color-surface-hover:  #abd1d1;
-  --color-control-bg:     #f8fcfc;
-  --color-border:         #b4d7d7;
-  --color-border-subtle:  #c9e5e5;
-  --color-border-focus:   #0d6e66;
-  --color-text:           #0a2426;
-  --color-text-muted:     #365c5e;
-  --color-text-faint:     #648b8d;
+  --color-bg:             #e5f2f2;
+  --color-surface:        #f6fbfb;
+  --color-surface-2:      #d2e8e8;
+  --color-surface-3:      #bfdddd;
+  --color-surface-hover:  #add2d2;
+  --color-control-bg:     #ffffff;
+  --color-border:         #add2d2;
+  --color-border-subtle:  #c5e3e3;
+  --color-border-focus:   #0b5e57;
+  --color-text:           #071d1f;
+  --color-text-secondary: #264749;
+  --color-text-muted:     #264749;
+  --color-text-faint:     #45696b;
   --color-text-inverse:   #ffffff;
-  --color-accent:         #0d6e66;
-  --color-accent-light:   #12877d;
-  --color-accent-dim:     rgba(13, 110, 102, 0.10);
-  --color-accent-glow:    rgba(13, 110, 102, 0.16);
-  --color-accent-hover:   #09544e;
-  --color-card-sheen:     rgba(255, 255, 255, 0.65);
+  --color-accent:         #0b5e57;
+  --color-accent-light:   #084a44;
+  --color-accent-dim:     rgba(11, 94, 87, 0.10);
+  --color-accent-glow:    rgba(11, 94, 87, 0.16);
+  --color-accent-hover:   #084a44;
+  --color-card-sheen:     rgba(255, 255, 255, 0.72);
   --ambient-glow-color:   rgba(13, 110, 102, 0.06);
 }
 
@@ -1367,25 +1391,26 @@ textarea:focus-visible {
 
 /* ── 12. Dusty Rosewood ── */
 :root[data-theme='light'][data-color-theme='rose'] {
-  --color-bg:             #f4e4ea;
-  --color-surface:        #fcf4f7;
-  --color-surface-2:      #ebd3dc;
-  --color-surface-3:      #dfc0cc;
-  --color-surface-hover:  #d3aebb;
-  --color-control-bg:     #fefbfd;
-  --color-border:         #dcBAC8;
-  --color-border-subtle:  #e9cfda;
-  --color-border-focus:   #a32a50;
-  --color-text:           #291018;
-  --color-text-muted:     #66404d;
-  --color-text-faint:     #946d7b;
+  --color-bg:             #f6e7ec;
+  --color-surface:        #fdf8fa;
+  --color-surface-2:      #ecd5de;
+  --color-surface-3:      #e0c2ce;
+  --color-surface-hover:  #d4b0bf;
+  --color-control-bg:     #ffffff;
+  --color-border:         #d5b2c1;
+  --color-border-subtle:  #e6cbd6;
+  --color-border-focus:   #962146;
+  --color-text:           #210b12;
+  --color-text-secondary: #4f2d39;
+  --color-text-muted:     #4f2d39;
+  --color-text-faint:     #704b58;
   --color-text-inverse:   #ffffff;
-  --color-accent:         #a32a50;
-  --color-accent-light:   #bf3660;
-  --color-accent-dim:     rgba(163, 42, 80, 0.10);
-  --color-accent-glow:    rgba(163, 42, 80, 0.16);
-  --color-accent-hover:   #821f3f;
-  --color-card-sheen:     rgba(255, 255, 255, 0.65);
+  --color-accent:         #962146;
+  --color-accent-light:   #7a1938;
+  --color-accent-dim:     rgba(150, 33, 70, 0.10);
+  --color-accent-glow:    rgba(150, 33, 70, 0.16);
+  --color-accent-hover:   #7a1938;
+  --color-card-sheen:     rgba(255, 255, 255, 0.72);
   --ambient-glow-color:   rgba(163, 42, 80, 0.06);
 }
 
@@ -1413,25 +1438,26 @@ textarea:focus-visible {
 
 /* ── 13. Velvet Plum ── */
 :root[data-theme='light'][data-color-theme='plum'] {
-  --color-bg:             #ede4f7;
-  --color-surface:        #f8f4fd;
-  --color-surface-2:      #e0d2f2;
-  --color-surface-3:      #d1beea;
-  --color-surface-hover:  #c3ace1;
-  --color-control-bg:     #fcfaff;
-  --color-border:         #ccb8e8;
-  --color-border-subtle:  #ddcef0;
-  --color-border-focus:   #6b26c4;
-  --color-text:           #201033;
-  --color-text-muted:     #574173;
-  --color-text-faint:     #866fa3;
+  --color-bg:             #f0e8f8;
+  --color-surface:        #fbf8fe;
+  --color-surface-2:      #e2d4f3;
+  --color-surface-3:      #d3c1eb;
+  --color-surface-hover:  #c5afe2;
+  --color-control-bg:     #ffffff;
+  --color-border:         #c5b0e4;
+  --color-border-subtle:  #dacaf2;
+  --color-border-focus:   #5d1eb0;
+  --color-text:           #190b29;
+  --color-text-secondary: #432e5c;
+  --color-text-muted:     #432e5c;
+  --color-text-faint:     #644d80;
   --color-text-inverse:   #ffffff;
-  --color-accent:         #6b26c4;
-  --color-accent-light:   #7e34de;
-  --color-accent-dim:     rgba(107, 38, 196, 0.10);
-  --color-accent-glow:    rgba(107, 38, 196, 0.16);
-  --color-accent-hover:   #551c9e;
-  --color-card-sheen:     rgba(255, 255, 255, 0.65);
+  --color-accent:         #5d1eb0;
+  --color-accent-light:   #4b1691;
+  --color-accent-dim:     rgba(93, 30, 176, 0.10);
+  --color-accent-glow:    rgba(93, 30, 176, 0.16);
+  --color-accent-hover:   #4b1691;
+  --color-card-sheen:     rgba(255, 255, 255, 0.72);
   --ambient-glow-color:   rgba(107, 38, 196, 0.06);
 }
 
@@ -1459,25 +1485,26 @@ textarea:focus-visible {
 
 /* ── 14. Matcha & Moss ── */
 :root[data-theme='light'][data-color-theme='olive'] {
-  --color-bg:             #e9f0dc;
-  --color-surface:        #f6f9ef;
-  --color-surface-2:      #dce7c8;
-  --color-surface-3:      #ccdab3;
-  --color-surface-hover:  #bcce9e;
-  --color-control-bg:     #fbfdf8;
-  --color-border:         #c5d5ab;
-  --color-border-subtle:  #d7e4c3;
-  --color-border-focus:   #44611b;
-  --color-text:           #19240b;
-  --color-text-muted:     #495935;
-  --color-text-faint:     #75875e;
+  --color-bg:             #ecf2e1;
+  --color-surface:        #f9fbf4;
+  --color-surface-2:      #dee8cb;
+  --color-surface-3:      #cedbb6;
+  --color-surface-hover:  #bed0a1;
+  --color-control-bg:     #ffffff;
+  --color-border:         #bdd0a0;
+  --color-border-subtle:  #d3e2bc;
+  --color-border-focus:   #385214;
+  --color-text:           #131c07;
+  --color-text-secondary: #364522;
+  --color-text-muted:     #364522;
+  --color-text-faint:     #55663e;
   --color-text-inverse:   #ffffff;
-  --color-accent:         #44611b;
-  --color-accent-light:   #557823;
-  --color-accent-dim:     rgba(68, 97, 27, 0.10);
-  --color-accent-glow:    rgba(68, 97, 27, 0.16);
-  --color-accent-hover:   #344b14;
-  --color-card-sheen:     rgba(255, 255, 255, 0.65);
+  --color-accent:         #385214;
+  --color-accent-light:   #2b400e;
+  --color-accent-dim:     rgba(56, 82, 20, 0.10);
+  --color-accent-glow:    rgba(56, 82, 20, 0.16);
+  --color-accent-hover:   #2b400e;
+  --color-card-sheen:     rgba(255, 255, 255, 0.72);
   --ambient-glow-color:   rgba(68, 97, 27, 0.06);
 }
 

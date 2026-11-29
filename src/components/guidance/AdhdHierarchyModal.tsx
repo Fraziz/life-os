@@ -43,19 +43,19 @@ export default function AdhdHierarchyModal({ isOpen, onClose }: AdhdHierarchyMod
         <div className={styles.body}>
           {/* Visual Funnel */}
           <div className={styles.funnelBar}>
-            <div className={styles.funnelStep} style={{ color: '#c084fc' }}>
+            <div className={styles.funnelStep} style={{ color: 'var(--color-accent)' }}>
               <span>1. Dream (Vision)</span>
             </div>
             <span className={styles.funnelArrow}>→</span>
-            <div className={styles.funnelStep} style={{ color: '#fbbf24' }}>
+            <div className={styles.funnelStep} style={{ color: 'var(--color-warning)' }}>
               <span>2. Goal (Quest)</span>
             </div>
             <span className={styles.funnelArrow}>→</span>
-            <div className={styles.funnelStep} style={{ color: '#38bdf8' }}>
+            <div className={styles.funnelStep} style={{ color: 'var(--color-info)' }}>
               <span>3. Project (Folder)</span>
             </div>
             <span className={styles.funnelArrow}>→</span>
-            <div className={styles.funnelStep} style={{ color: '#34d399' }}>
+            <div className={styles.funnelStep} style={{ color: 'var(--color-success)' }}>
               <span>4. Task (Action)</span>
             </div>
           </div>
@@ -71,7 +71,7 @@ export default function AdhdHierarchyModal({ isOpen, onClose }: AdhdHierarchyMod
             {/* Level 1: Dream */}
             <div className={styles.levelCard} style={{ '--level-color': '#a855f7' } as React.CSSProperties}>
               <div className={styles.cardHead}>
-                <div className={styles.cardTitle} style={{ color: '#c084fc' }}>
+                <div className={styles.cardTitle} style={{ color: 'var(--color-accent)' }}>
                   Dream
                 </div>
                 <span className={styles.roleTag}>Someday / Lifetime</span>
@@ -93,7 +93,7 @@ export default function AdhdHierarchyModal({ isOpen, onClose }: AdhdHierarchyMod
             {/* Level 2: Goal */}
             <div className={styles.levelCard} style={{ '--level-color': '#f59e0b' } as React.CSSProperties}>
               <div className={styles.cardHead}>
-                <div className={styles.cardTitle} style={{ color: '#fbbf24' }}>
+                <div className={styles.cardTitle} style={{ color: 'var(--color-warning)' }}>
                   Goal
                 </div>
                 <span className={styles.roleTag}>1 – 3 Months</span>
@@ -113,9 +113,9 @@ export default function AdhdHierarchyModal({ isOpen, onClose }: AdhdHierarchyMod
             </div>
 
             {/* Level 3: Project */}
-            <div className={styles.levelCard} style={{ '--level-color': '#38bdf8' } as React.CSSProperties}>
+            <div className={styles.levelCard} style={{ '--level-color': 'var(--color-info)' } as React.CSSProperties}>
               <div className={styles.cardHead}>
-                <div className={styles.cardTitle} style={{ color: '#38bdf8' }}>
+                <div className={styles.cardTitle} style={{ color: 'var(--color-info)' }}>
                   Project
                 </div>
                 <span className={styles.roleTag}>1 – 4 Weeks</span>
@@ -137,7 +137,7 @@ export default function AdhdHierarchyModal({ isOpen, onClose }: AdhdHierarchyMod
             {/* Level 4: Task */}
             <div className={styles.levelCard} style={{ '--level-color': '#10b981' } as React.CSSProperties}>
               <div className={styles.cardHead}>
-                <div className={styles.cardTitle} style={{ color: '#34d399' }}>
+                <div className={styles.cardTitle} style={{ color: 'var(--color-success)' }}>
                   Task
                 </div>
                 <span className={styles.roleTag}>15 – 25 Minutes</span>
@@ -165,31 +165,31 @@ export default function AdhdHierarchyModal({ isOpen, onClose }: AdhdHierarchyMod
             <ul className={styles.decisionList}>
               <li className={styles.decisionItem}>
                 <span className={styles.decisionQuestion}>Can I sit down and complete it in under 25 minutes right now?</span>
-                <span className={styles.decisionAnswer} style={{ background: 'rgba(16, 185, 129, 0.2)', color: '#34d399' }}>
+                <span className={styles.decisionAnswer} style={{ background: 'rgba(16, 185, 129, 0.2)', color: 'var(--color-success)' }}>
                   Task
                 </span>
               </li>
               <li className={styles.decisionItem}>
                 <span className={styles.decisionQuestion}>Does it require multiple distinct steps over a week or two?</span>
-                <span className={styles.decisionAnswer} style={{ background: 'rgba(56, 189, 248, 0.2)', color: '#38bdf8' }}>
+                <span className={styles.decisionAnswer} style={{ background: 'rgba(56, 189, 248, 0.2)', color: 'var(--color-info)' }}>
                   Project
                 </span>
               </li>
               <li className={styles.decisionItem}>
                 <span className={styles.decisionQuestion}>Is it a major target for the next 1–3 months?</span>
-                <span className={styles.decisionAnswer} style={{ background: 'rgba(245, 158, 11, 0.2)', color: '#fbbf24' }}>
+                <span className={styles.decisionAnswer} style={{ background: 'rgba(245, 158, 11, 0.2)', color: 'var(--color-warning)' }}>
                   Goal
                 </span>
               </li>
               <li className={styles.decisionItem}>
                 <span className={styles.decisionQuestion}>Is it a big life aspiration with no strict timeline?</span>
-                <span className={styles.decisionAnswer} style={{ background: 'rgba(168, 85, 247, 0.2)', color: '#c084fc' }}>
+                <span className={styles.decisionAnswer} style={{ background: 'rgba(168, 85, 247, 0.2)', color: 'var(--color-accent)' }}>
                   Dream
                 </span>
               </li>
               <li className={styles.decisionItem}>
                 <span className={styles.decisionQuestion}>Not sure or feeling overwhelmed?</span>
-                <span className={styles.decisionAnswer} style={{ background: 'rgba(255, 255, 255, 0.08)', color: '#e4e4e7' }}>
+                <span className={styles.decisionAnswer} style={{ background: 'var(--color-surface-2)', color: 'var(--color-text)' }}>
                   Idea Parking (Inbox)
                 </span>
               </li>

@@ -5,17 +5,17 @@ import DailyRoutineChecklist from '@/components/habits/DailyRoutineChecklist';
 import PairedPageSwitcher from '@/components/layout/PairedPageSwitcher';
 import styles from './page.module.css';
 
-const CALENDAR_ROUTINE_TABS = [
-  { label: 'Calendar', href: '/calendar' },
+const ROUTINE_CALENDAR_TABS = [
   { label: 'Daily Routine', href: '/routine' },
+  { label: 'Calendar', href: '/calendar' },
 ];
 
 export default function RoutinePage() {
   return (
     <div className={styles.page}>
       <PairedPageSwitcher
-        ariaLabel="Calendar and Routines views"
-        tabs={CALENDAR_ROUTINE_TABS}
+        ariaLabel="Routines and Calendar views"
+        tabs={ROUTINE_CALENDAR_TABS}
       />
       <DailyRoutineChecklist />
     </div>

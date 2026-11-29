@@ -107,15 +107,15 @@ a.summaryPill:active {
 
 .summaryPillOptimize,
 .summaryPillBriefing {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.2);
+  background: var(--color-surface-2);
+  border-color: var(--color-border);
   cursor: pointer;
   color: var(--color-text);
 }
 
 .summaryPillOptimize:hover,
 .summaryPillBriefing:hover {
-  border-color: rgba(255, 255, 255, 0.4);
+  border-color: var(--color-border-focus);
 }
 
 .pillIconGreen,

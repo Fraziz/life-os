@@ -4,7 +4,7 @@ import type { NavSection } from '@/types';
  * Single source of truth for Sariling Mundo navigation.
  * Designed around cognitive clarity and low decision fatigue:
  *  1. Primary (always visible): Start, dump thoughts, manage tasks, focus.
- *  2. Life Management (collapsible, open by default): Calendar & Routines, Projects, Goals & Vision.
+ *  2. Life Management (collapsible, open by default): Routines & Calendar, Projects, Goals & Vision.
  *  3. More (collapsible, collapsed by default): Books & Lessons, Reset & Review.
  */
 export const NAV_SECTIONS: NavSection[] = [
@@ -52,9 +52,9 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       {
         id: 'calendar',
-        label: 'Calendar & Routines',
-        href: '/calendar',
-        activePaths: ['/calendar', '/routine'],
+        label: 'Routines & Calendar',
+        href: '/routine',
+        activePaths: ['/routine', '/calendar'],
         icon: 'calendar',
         isAvailable: true,
       },

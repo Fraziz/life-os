@@ -621,14 +621,14 @@
   gap: 5px;
   font-size: 10.5px;
   font-weight: 600;
-  color: #38bdf8;
+  color: var(--color-info);
   letter-spacing: 0.03em;
   text-transform: uppercase;
   margin-bottom: 4px;
 }
 
 .itemNotesIcon {
-  color: #38bdf8;
+  color: var(--color-info);
 }
 
 .itemNotesContent {
@@ -659,12 +659,12 @@
   gap: 5px;
   font-size: 11px;
   font-weight: 600;
-  color: #38bdf8;
+  color: var(--color-info);
   letter-spacing: 0.02em;
 }
 
 .notesEditHeaderIcon {
-  color: #38bdf8;
+  color: var(--color-info);
 }
 
 .notesEditTextarea {
@@ -683,7 +683,7 @@
 }
 
 .notesEditTextarea:focus {
-  border-color: #38bdf8;
+  border-color: var(--color-info);
   outline: none;
   box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.15);
 }
@@ -697,7 +697,7 @@
 
 .btnClearNotes {
   background: transparent;
-  color: var(--color-danger, #f87171);
+  color: var(--color-danger);
   border: 1px solid rgba(248, 113, 113, 0.3);
   padding: 5px 10px;
   border-radius: var(--radius-sm, 6px);
@@ -708,7 +708,7 @@
 
 .btnClearNotes:hover {
   background: rgba(248, 113, 113, 0.12);
-  border-color: var(--color-danger, #f87171);
+  border-color: var(--color-danger);
 }
 
 /*  Modal  */
@@ -910,7 +910,7 @@
 }
 
 .convertOptionProject .convertOptionIcon {
-  color: #38bdf8;
+  color: var(--color-info);
 }
 
 .convertOptionGoal .convertOptionIcon {
@@ -1062,7 +1062,7 @@
 .btnClearInbox:hover {
   background: rgba(239, 68, 68, 0.08);
   border-color: rgba(239, 68, 68, 0.28);
-  color: #f87171;
+  color: var(--color-danger);
 }
 
 /* Executive Segmented Control */

@@ -234,7 +234,7 @@ function ProjectRow({
               border: '1px solid rgba(16, 185, 129, 0.35)',
               borderRadius: '6px',
               padding: '3px 6px',
-              color: '#34d399',
+              color: 'var(--color-success)',
               fontSize: '11px',
               fontWeight: 600,
               cursor: 'pointer',
@@ -1321,7 +1321,7 @@ export default function ProjectsPage() {
                     fontSize: '11px',
                     fontWeight: 700,
                     background: 'rgba(16, 185, 129, 0.15)',
-                    color: '#34d399',
+                    color: 'var(--color-success)',
                     border: '1px solid rgba(16, 185, 129, 0.35)',
                   }}
                 >

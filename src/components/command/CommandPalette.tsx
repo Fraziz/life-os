@@ -188,13 +188,13 @@ export default function CommandPalette() {
       },
     },
     {
-      id: 'nav-calendar',
+      id: 'nav-routine',
       category: 'Navigation',
-      title: 'Calendar & Routines',
-      subtitle: '/calendar',
-      keywords: ['events', 'deadlines', 'day', 'week', 'month', 'routine'],
+      title: 'Routines & Calendar — Daily Routine',
+      subtitle: '/routine',
+      keywords: ['routine', 'schedule', 'checklist', 'morning', 'habits', 'calendar'],
       onSelect: () => {
-        router.push('/calendar');
+        router.push('/routine');
         closePalette();
       },
     },
@@ -254,13 +254,13 @@ export default function CommandPalette() {
       },
     },
     {
-      id: 'nav-routine',
+      id: 'nav-calendar',
       category: 'Navigation',
-      title: 'Daily Routine',
-      subtitle: '/routine',
-      keywords: ['schedule', 'checklist', 'morning', 'habits'],
+      title: 'Calendar',
+      subtitle: '/calendar',
+      keywords: ['events', 'deadlines', 'day', 'week', 'month', 'calendar'],
       onSelect: () => {
-        router.push('/routine');
+        router.push('/calendar');
         closePalette();
       },
     },

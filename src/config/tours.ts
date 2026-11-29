@@ -45,9 +45,9 @@ export const MAIN_SYSTEM_TOUR: TourDefinition = {
     {
       id: 'daily-routine',
       target: '[data-tour="nav-calendar"]',
-      title: 'Calendar & Routines',
+      title: 'Routines & Calendar',
       content:
-        'Manage deadlines, focus blocks, and your Daily Routine schedule from one calm place—switch between Calendar and Daily Routine anytime at the top.',
+        'Manage your Daily Routine schedule, deadlines, and focus blocks from one calm place—switch between Daily Routine and Calendar anytime at the top.',
       placement: 'right',
       route: '/routine',
     },

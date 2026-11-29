@@ -131,7 +131,7 @@ export default function ProgressPage() {
         </div>
 
         <div className={styles.statCard}>
-          <div className={styles.statIcon} style={{ color: '#38bdf8' }}>
+          <div className={styles.statIcon} style={{ color: 'var(--color-info)' }}>
             <Folder size={20} />
           </div>
           <div className={styles.statInfo}>
@@ -240,7 +240,7 @@ export default function ProgressPage() {
           <section className={styles.sectionBlock}>
             <div className={styles.sectionHeader}>
               <span className={styles.sectionTitle}>
-                <Folder size={16} style={{ color: '#38bdf8' }} /> Active Projects ({activeProjects.length})
+                <Folder size={16} style={{ color: 'var(--color-info)' }} /> Active Projects ({activeProjects.length})
               </span>
               <Link href="/projects" style={{ fontSize: '11px', color: 'var(--color-text-faint)', textDecoration: 'none' }}>
                 View all projects ➔
@@ -258,13 +258,13 @@ export default function ProgressPage() {
                 <article key={project.id} className={styles.itemCard}>
                   <div className={styles.itemTitleRow}>
                     <h3 className={styles.itemTitle}>{project.title}</h3>
-                    <span style={{ fontSize: '11px', fontWeight: 600, color: '#38bdf8' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--color-info)' }}>
                       {project.progress}%
                     </span>
                   </div>
 
                   <div className={styles.progressBarTrack}>
-                    <div className={styles.progressBarFill} style={{ width: `${project.progress}%`, background: '#38bdf8' }} />
+                    <div className={styles.progressBarFill} style={{ width: `${project.progress}%`, background: 'var(--color-info)' }} />
                   </div>
 
                   <div className={styles.cardFooter}>

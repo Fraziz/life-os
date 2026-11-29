@@ -57,6 +57,7 @@ import { useGlobalLinkDetector } from '@/utils/useGlobalLinkDetector';
 function getPageTitle(pathname: string): string {
   if (pathname === '/') return 'Today';
   if (pathname.startsWith('/routine')) return 'Daily Routine';
+  if (pathname.startsWith('/calendar')) return 'Calendar';
   if (pathname.startsWith('/dreams')) return 'Dreams & Vision';
   if (pathname.startsWith('/settings')) return 'Settings';
   const allItems = NAV_SECTIONS.flatMap((s) => s.items);

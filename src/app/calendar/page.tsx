@@ -26,9 +26,9 @@ import styles from './page.module.css';
 import PageSkeleton from '@/components/ui/PageSkeleton';
 import PairedPageSwitcher from '@/components/layout/PairedPageSwitcher';
 
-const CALENDAR_ROUTINE_TABS = [
-  { label: 'Calendar', href: '/calendar' },
+const ROUTINE_CALENDAR_TABS = [
   { label: 'Daily Routine', href: '/routine' },
+  { label: 'Calendar', href: '/calendar' },
 ];
 
 type CalendarView = 'day' | 'week' | 'month';
@@ -257,8 +257,8 @@ export default function CalendarPage() {
   return (
     <div className={styles.page}>
       <PairedPageSwitcher
-        ariaLabel="Calendar and Routines views"
-        tabs={CALENDAR_ROUTINE_TABS}
+        ariaLabel="Routines and Calendar views"
+        tabs={ROUTINE_CALENDAR_TABS}
       />
 
       {/* ── Unified Executive Toolbar (No Duplicate Title Header) ── */}
