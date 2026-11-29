@@ -20,8 +20,22 @@ export interface DailyProgressState {
   completedBlockIds: string[];
 }
 
+export type RoutineDayMark = 'done' | 'partial' | 'missed' | 'today_pending' | 'untracked';
+
+export interface RoutineDayRecord {
+  date: string;
+  completedBlockIds: string[];
+  completedStepKeys: string[];
+  totalBlocks: number;
+  updatedAt: number;
+}
+
+export type RoutineHistoryMap = Record<string, RoutineDayRecord>;
+
 export const ROUTINE_STORAGE_KEY = 'life_os_daily_routine_blocks_v1';
 export const PROGRESS_STORAGE_KEY = 'life_os_daily_routine_progress_v1';
+export const ROUTINE_HISTORY_STORAGE_KEY = 'life_os_daily_routine_history_v1';
+export const ROUTINE_STARTED_AT_KEY = 'life_os_daily_routine_started_at_v1';
 export const ROUTINE_REMINDER_DONE_DATE_KEY = 'life_os_daily_routine_reminder_done_date_v1';
 export const ROUTINE_REMINDER_EVENT = 'life_os_daily_routine_reminder_updated';
 
@@ -134,12 +148,254 @@ export const DEFAULT_DAILY_ROUTINE: RoutineBlock[] = [
   },
 ];
 
-export function getTodayDateKey(): string {
-  const d = new Date();
+export function formatRoutineDateKey(d: Date): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
+}
+
+export function getTodayDateKey(): string {
+  return formatRoutineDateKey(new Date());
+}
+
+export function readSavedRoutineBlocksCount(): number {
+  if (typeof window === 'undefined') return 0;
+  try {
+    const raw = localStorage.getItem(ROUTINE_STORAGE_KEY);
+    if (!raw) return 0;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.length : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function readRoutineHistory(): RoutineHistoryMap {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(ROUTINE_HISTORY_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const out: RoutineHistoryMap = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !v || typeof v !== 'object') continue;
+      const rec = v as Partial<RoutineDayRecord>;
+      out[k] = {
+        date: k,
+        completedBlockIds: Array.isArray(rec.completedBlockIds) ? rec.completedBlockIds : [],
+        completedStepKeys: Array.isArray(rec.completedStepKeys) ? rec.completedStepKeys : [],
+        totalBlocks: typeof rec.totalBlocks === 'number' && rec.totalBlocks > 0 ? rec.totalBlocks : 0,
+        updatedAt: typeof rec.updatedAt === 'number' ? rec.updatedAt : 0,
+      };
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function writeRoutineHistory(history: RoutineHistoryMap): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(ROUTINE_HISTORY_STORAGE_KEY, JSON.stringify(history));
+  } catch {}
+}
+
+export function upsertRoutineHistoryDay(
+  date: string,
+  completedBlockIds: string[],
+  completedStepKeys: string[],
+  totalBlocks: number
+): RoutineHistoryMap {
+  const history = readRoutineHistory();
+  history[date] = {
+    date,
+    completedBlockIds: Array.from(new Set(completedBlockIds)),
+    completedStepKeys: Array.from(new Set(completedStepKeys)),
+    totalBlocks: Math.max(0, totalBlocks),
+    updatedAt: Date.now(),
+  };
+  writeRoutineHistory(history);
+  return history;
+}
+
+/**
+ * Ensures any previously saved PROGRESS_STORAGE_KEY entry (from today or yesterday before rollover)
+ * is preserved into ROUTINE_HISTORY_STORAGE_KEY before resetting daily progress.
+ */
+export function archiveCurrentProgressIntoHistory(blocksCount: number): RoutineHistoryMap {
+  const history = readRoutineHistory();
+  if (typeof window === 'undefined') return history;
+  try {
+    const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
+    if (!raw) return history;
+    const parsed = JSON.parse(raw) as Partial<DailyProgressState>;
+    if (
+      parsed &&
+      typeof parsed.date === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(parsed.date)
+    ) {
+      const completedBlockIds = Array.isArray(parsed.completedBlockIds) ? parsed.completedBlockIds : [];
+      const completedStepKeys = Array.isArray(parsed.completedStepKeys) ? parsed.completedStepKeys : [];
+      const existing = history[parsed.date];
+      if (!existing || completedBlockIds.length > 0 || completedStepKeys.length > 0) {
+        if (!existing || parsed.date === getTodayDateKey()) {
+          history[parsed.date] = {
+            date: parsed.date,
+            completedBlockIds,
+            completedStepKeys,
+            totalBlocks: existing?.totalBlocks || blocksCount,
+            updatedAt: Date.now(),
+          };
+          writeRoutineHistory(history);
+        }
+      }
+    }
+  } catch {}
+  return history;
+}
+
+/**
+ * Returns the date (YYYY-MM-DD) when the user created/activated their routine.
+ * Returns null when the user has 0 routine blocks (new user onboarding state).
+ */
+export function ensureRoutineStartedAt(
+  blocksCount: number,
+  history?: RoutineHistoryMap
+): string | null {
+  if (blocksCount <= 0) return null;
+  const hist = history ?? readRoutineHistory();
+  const completedDates = Object.values(hist)
+    .filter((r) => r.completedBlockIds.length > 0)
+    .map((r) => r.date)
+    .sort();
+  const earliestCompleted = completedDates[0] || null;
+
+  if (typeof window === 'undefined') {
+    return earliestCompleted || getTodayDateKey();
+  }
+
+  let stored: string | null = null;
+  try {
+    const raw = localStorage.getItem(ROUTINE_STARTED_AT_KEY);
+    if (raw && /^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+      stored = raw;
+    }
+  } catch {}
+
+  let resolved = stored || earliestCompleted || getTodayDateKey();
+  if (earliestCompleted && earliestCompleted < resolved) {
+    resolved = earliestCompleted;
+  }
+
+  if (resolved !== stored) {
+    try {
+      localStorage.setItem(ROUTINE_STARTED_AT_KEY, resolved);
+    } catch {}
+  }
+  return resolved;
+}
+
+export function evaluateRoutineDayMark(params: {
+  dateKey: string;
+  todayKey: string;
+  startedAtKey: string | null;
+  record?: RoutineDayRecord | null;
+  currentBlocksCount: number;
+  activeBlockIds?: string[];
+}): { mark: RoutineDayMark; completedCount: number; totalCount: number } {
+  const { dateKey, todayKey, startedAtKey, record, currentBlocksCount, activeBlockIds } = params;
+
+  if (dateKey > todayKey || currentBlocksCount <= 0) {
+    return { mark: 'untracked', completedCount: 0, totalCount: Math.max(0, currentBlocksCount) };
+  }
+
+  let totalCount = currentBlocksCount;
+  let completedCount = 0;
+
+  if (dateKey === todayKey && activeBlockIds) {
+    const set = new Set(record?.completedBlockIds || []);
+    completedCount = activeBlockIds.filter((id) => set.has(id)).length;
+    totalCount = activeBlockIds.length;
+  } else if (record) {
+    if (activeBlockIds && activeBlockIds.length > 0) {
+      const activeMatched = activeBlockIds.filter((id) => record.completedBlockIds.includes(id)).length;
+      if (record.totalBlocks === activeBlockIds.length && activeMatched === record.completedBlockIds.length) {
+        totalCount = activeBlockIds.length;
+        completedCount = activeMatched;
+      } else {
+        totalCount = Math.max(1, record.totalBlocks || currentBlocksCount);
+        completedCount = Math.min(totalCount, record.completedBlockIds.length);
+      }
+    } else {
+      totalCount = Math.max(1, record.totalBlocks || currentBlocksCount);
+      completedCount = Math.min(totalCount, record.completedBlockIds.length);
+    }
+  }
+
+  if (totalCount > 0 && completedCount >= totalCount) {
+    return { mark: 'done', completedCount, totalCount };
+  }
+  if (completedCount > 0) {
+    return { mark: 'partial', completedCount, totalCount };
+  }
+  if (dateKey === todayKey) {
+    return { mark: 'today_pending', completedCount: 0, totalCount };
+  }
+  if (startedAtKey && dateKey >= startedAtKey && dateKey < todayKey) {
+    return { mark: 'missed', completedCount: 0, totalCount };
+  }
+  return { mark: 'untracked', completedCount: 0, totalCount };
+}
+
+function stepBackOneDay(dateKey: string): string {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const dt = new Date(y, (m || 1) - 1, (d || 1) - 1);
+  return formatRoutineDateKey(dt);
+}
+
+export function computeRoutineStreak(params: {
+  todayKey: string;
+  startedAtKey: string | null;
+  history: RoutineHistoryMap;
+  currentBlocksCount: number;
+  activeBlockIds?: string[];
+}): number {
+  const { todayKey, startedAtKey, history, currentBlocksCount, activeBlockIds } = params;
+  if (currentBlocksCount <= 0) return 0;
+
+  const todayEval = evaluateRoutineDayMark({
+    dateKey: todayKey,
+    todayKey,
+    startedAtKey,
+    record: history[todayKey],
+    currentBlocksCount,
+    activeBlockIds,
+  });
+
+  let streak = todayEval.mark === 'done' ? 1 : 0;
+  let cursor = stepBackOneDay(todayKey);
+
+  for (let i = 0; i < 3660; i++) {
+    const ev = evaluateRoutineDayMark({
+      dateKey: cursor,
+      todayKey,
+      startedAtKey,
+      record: history[cursor],
+      currentBlocksCount,
+      activeBlockIds,
+    });
+    if (ev.mark === 'done') {
+      streak += 1;
+      cursor = stepBackOneDay(cursor);
+    } else {
+      break;
+    }
+  }
+
+  return streak;
 }
 
 export function parseMinutesRange(timeRange: string): { startMinute?: number; endMinute?: number } {
@@ -241,6 +497,7 @@ export function setRoutineBlockCompletedToday(block: RoutineBlock, completed: bo
     try {
       localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(next));
     } catch {}
+    upsertRoutineHistoryDay(cur.date, nextBlockIds, nextStepKeys, readSavedRoutineBlocksCount());
     notifyDailyRoutineUpdated();
   }
   return next;
@@ -278,6 +535,7 @@ export function toggleRoutineStepToday(
     try {
       localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(next));
     } catch {}
+    upsertRoutineHistoryDay(cur.date, nextBlockIds, nextStepKeys, readSavedRoutineBlocksCount());
     notifyDailyRoutineUpdated();
   }
   return { progress: next, stepDone, blockCompleted };

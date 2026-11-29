@@ -2595,6 +2595,18 @@ if (!gotSingleLock) {
                 completedBlockIds: nextIds,
                 completedStepKeys: stepKeys,
               }));
+              try {
+                const rawHist = localStorage.getItem('life_os_daily_routine_history_v1');
+                const hist = rawHist ? JSON.parse(rawHist) : {};
+                hist[todayStr] = {
+                  date: todayStr,
+                  completedBlockIds: nextIds,
+                  completedStepKeys: stepKeys,
+                  totalBlocks: Array.isArray(blocks) ? blocks.length : 0,
+                  updatedAt: Date.now(),
+                };
+                localStorage.setItem('life_os_daily_routine_history_v1', JSON.stringify(hist));
+              } catch {}
               window.dispatchEvent(new Event('life_os_daily_routine_reminder_updated'));
               window.dispatchEvent(new CustomEvent('life_os_cloud_synced'));
               return { ok: true, isDone: !wasDone };
@@ -2649,6 +2661,18 @@ if (!gotSingleLock) {
                 completedBlockIds: nextBlockIds,
                 completedStepKeys: nextStepKeys,
               }));
+              try {
+                const rawHist = localStorage.getItem('life_os_daily_routine_history_v1');
+                const hist = rawHist ? JSON.parse(rawHist) : {};
+                hist[todayStr] = {
+                  date: todayStr,
+                  completedBlockIds: nextBlockIds,
+                  completedStepKeys: nextStepKeys,
+                  totalBlocks: Array.isArray(blocks) ? blocks.length : 0,
+                  updatedAt: Date.now(),
+                };
+                localStorage.setItem('life_os_daily_routine_history_v1', JSON.stringify(hist));
+              } catch {}
               window.dispatchEvent(new Event('life_os_daily_routine_reminder_updated'));
               window.dispatchEvent(new CustomEvent('life_os_cloud_synced'));
               return { ok: true, stepDone, blockCompleted };

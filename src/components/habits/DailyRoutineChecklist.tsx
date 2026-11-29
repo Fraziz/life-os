@@ -2,7 +2,18 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, Pencil, Play, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Pencil,
+  Play,
+  Plus,
+  RotateCcw,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { playSuccessChime } from '@/utils/soundAndDopamine';
 import { useConfirm } from '@/context/ConfirmContext';
 import { useFocus } from '@/context/FocusContext';
@@ -10,26 +21,67 @@ import {
   DEFAULT_DAILY_ROUTINE,
   ROUTINE_STORAGE_KEY,
   PROGRESS_STORAGE_KEY,
+  ROUTINE_STARTED_AT_KEY,
+  ROUTINE_REMINDER_EVENT,
+  formatRoutineDateKey,
   getTodayDateKey,
   parseMinutesRange,
   computeRoutineFocusMinutes,
   notifyDailyRoutineUpdated,
   clearDailyRoutineReminderDoneToday,
+  archiveCurrentProgressIntoHistory,
+  readRoutineHistory,
+  upsertRoutineHistoryDay,
+  ensureRoutineStartedAt,
+  evaluateRoutineDayMark,
+  computeRoutineStreak,
   type RoutineBlock,
   type DailyProgressState,
+  type RoutineHistoryMap,
 } from '@/utils/dailyRoutineReminder';
 import styles from './DailyRoutineChecklist.module.css';
+
+const WEEKDAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+
+function formatHumanDate(dateKey: string): string {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  if (!y || !m || !d) return dateKey;
+  const dt = new Date(y, m - 1, d);
+  return dt.toLocaleDateString(undefined, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+function formatMonthYear(year: number, monthIndex: number): string {
+  const dt = new Date(year, monthIndex, 1);
+  return dt.toLocaleDateString(undefined, {
+    month: 'long',
+    year: 'numeric',
+  });
+}
 
 export default function DailyRoutineChecklist() {
   const router = useRouter();
   const { selectFocusRoutine } = useFocus();
   const { confirm: confirmDialog } = useConfirm();
+
+  const [todayKey, setTodayKey] = useState<string>(() => getTodayDateKey());
+  const [selectedDate, setSelectedDate] = useState<string>(() => getTodayDateKey());
   const [blocks, setBlocks] = useState<RoutineBlock[]>([]);
-  const [progress, setProgress] = useState<DailyProgressState>({
+  const [todayProgress, setTodayProgress] = useState<DailyProgressState>({
     date: getTodayDateKey(),
     completedStepKeys: [],
     completedBlockIds: [],
   });
+  const [history, setHistory] = useState<RoutineHistoryMap>({});
+  const [startedAtKey, setStartedAtKey] = useState<string | null>(null);
+  const [mobileCalendarOpen, setMobileCalendarOpen] = useState<boolean>(false);
+
+  const [viewYear, setViewYear] = useState<number>(() => new Date().getFullYear());
+  const [viewMonth, setViewMonth] = useState<number>(() => new Date().getMonth());
+
   const [nowMinutes, setNowMinutes] = useState<number>(() => {
     const d = new Date();
     return d.getHours() * 60 + d.getMinutes();
@@ -44,47 +96,74 @@ export default function DailyRoutineChecklist() {
 
   useEffect(() => {
     const loadFromStorage = () => {
+      const currentToday = getTodayDateKey();
+      setTodayKey((prev) => {
+        if (prev !== currentToday) {
+          setSelectedDate((sel) => (sel === prev ? currentToday : sel));
+        }
+        return currentToday;
+      });
+
+      let loadedBlocks: RoutineBlock[] = [];
       try {
         const saved = localStorage.getItem(ROUTINE_STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
-          setBlocks(Array.isArray(parsed) ? parsed : []);
-        } else {
-          setBlocks([]);
+          loadedBlocks = Array.isArray(parsed) ? parsed : [];
         }
       } catch {
-        setBlocks([]);
+        loadedBlocks = [];
       }
+      setBlocks(loadedBlocks);
 
-      const today = getTodayDateKey();
+      // Archive any prior daily progress into persistent history BEFORE resetting on midnight rollover
+      const archivedHistory = archiveCurrentProgressIntoHistory(loadedBlocks.length);
+
+      let resolvedToday: DailyProgressState = {
+        date: currentToday,
+        completedStepKeys: [],
+        completedBlockIds: [],
+      };
+
       try {
         const savedProgress = localStorage.getItem(PROGRESS_STORAGE_KEY);
         if (savedProgress) {
           const parsed: DailyProgressState = JSON.parse(savedProgress);
-          if (parsed && parsed.date === today) {
-            setProgress({
-              date: today,
+          if (parsed && parsed.date === currentToday) {
+            resolvedToday = {
+              date: currentToday,
               completedStepKeys: Array.isArray(parsed.completedStepKeys) ? parsed.completedStepKeys : [],
               completedBlockIds: Array.isArray(parsed.completedBlockIds) ? parsed.completedBlockIds : [],
-            });
-            return;
+            };
+          } else {
+            localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(resolvedToday));
           }
+        } else if (archivedHistory[currentToday]) {
+          resolvedToday = {
+            date: currentToday,
+            completedStepKeys: archivedHistory[currentToday].completedStepKeys,
+            completedBlockIds: archivedHistory[currentToday].completedBlockIds,
+          };
+          localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(resolvedToday));
+        } else {
+          localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(resolvedToday));
         }
       } catch {}
 
-      const fresh: DailyProgressState = { date: today, completedStepKeys: [], completedBlockIds: [] };
-      setProgress(fresh);
-      try {
-        localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(fresh));
-      } catch {}
+      setTodayProgress(resolvedToday);
+      const latestHistory = readRoutineHistory();
+      setHistory(latestHistory);
+      setStartedAtKey(ensureRoutineStartedAt(loadedBlocks.length, latestHistory));
     };
 
     loadFromStorage();
     window.addEventListener('life_os_cloud_synced', loadFromStorage);
     window.addEventListener('storage', loadFromStorage);
+    window.addEventListener(ROUTINE_REMINDER_EVENT, loadFromStorage);
     return () => {
       window.removeEventListener('life_os_cloud_synced', loadFromStorage);
       window.removeEventListener('storage', loadFromStorage);
+      window.removeEventListener(ROUTINE_REMINDER_EVENT, loadFromStorage);
     };
   }, []);
 
@@ -92,64 +171,113 @@ export default function DailyRoutineChecklist() {
     const id = setInterval(() => {
       const d = new Date();
       setNowMinutes(d.getHours() * 60 + d.getMinutes());
+      const nextToday = formatRoutineDateKey(d);
+      setTodayKey((prev) => (prev !== nextToday ? nextToday : prev));
     }, 60_000);
     return () => clearInterval(id);
   }, []);
 
-  const persistBlocks = (next: RoutineBlock[]) => {
+  const isViewingToday = selectedDate === todayKey;
+
+  const activeProgressForSelectedDate = useMemo<DailyProgressState>(() => {
+    if (selectedDate === todayKey) {
+      return todayProgress;
+    }
+    const rec = history[selectedDate];
+    return {
+      date: selectedDate,
+      completedBlockIds: rec ? rec.completedBlockIds : [],
+      completedStepKeys: rec ? rec.completedStepKeys : [],
+    };
+  }, [selectedDate, todayKey, todayProgress, history]);
+
+  const persistBlocks = (next: RoutineBlock[], markStartedTodayIfFirst = false) => {
     setBlocks(next);
     try {
       localStorage.setItem(ROUTINE_STORAGE_KEY, JSON.stringify(next));
+      if (next.length > 0) {
+        const existingStart = localStorage.getItem(ROUTINE_STARTED_AT_KEY);
+        if (!existingStart || markStartedTodayIfFirst) {
+          const resolved = ensureRoutineStartedAt(next.length, history);
+          setStartedAtKey(resolved);
+        } else {
+          setStartedAtKey(existingStart);
+        }
+      } else {
+        setStartedAtKey(null);
+      }
     } catch {}
     notifyDailyRoutineUpdated();
   };
 
-  const persistProgress = (next: DailyProgressState) => {
-    setProgress(next);
-    try {
-      localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(next));
-    } catch {}
+  const persistProgressForDate = (
+    targetDate: string,
+    completedBlockIds: string[],
+    completedStepKeys: string[]
+  ) => {
+    const nextHistory = upsertRoutineHistoryDay(
+      targetDate,
+      completedBlockIds,
+      completedStepKeys,
+      blocks.length
+    );
+    setHistory(nextHistory);
+
+    if (completedBlockIds.length > 0 && startedAtKey && targetDate < startedAtKey) {
+      try {
+        localStorage.setItem(ROUTINE_STARTED_AT_KEY, targetDate);
+        setStartedAtKey(targetDate);
+      } catch {}
+    }
+
+    if (targetDate === todayKey) {
+      const nextToday: DailyProgressState = {
+        date: todayKey,
+        completedBlockIds,
+        completedStepKeys,
+      };
+      setTodayProgress(nextToday);
+      try {
+        localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(nextToday));
+      } catch {}
+    }
     notifyDailyRoutineUpdated();
   };
 
   const toggleBlockDone = (block: RoutineBlock) => {
-    const today = getTodayDateKey();
-    const isDone = progress.completedBlockIds.includes(block.id);
+    const cur = activeProgressForSelectedDate;
+    const isDone = cur.completedBlockIds.includes(block.id);
     const blockStepKeys = block.steps.map((_, idx) => `${block.id}:${idx}`);
 
     let nextBlockIds: string[];
     let nextStepKeys: string[];
 
     if (isDone) {
-      nextBlockIds = progress.completedBlockIds.filter((id) => id !== block.id);
-      nextStepKeys = progress.completedStepKeys.filter((k) => !blockStepKeys.includes(k));
+      nextBlockIds = cur.completedBlockIds.filter((id) => id !== block.id);
+      nextStepKeys = cur.completedStepKeys.filter((k) => !blockStepKeys.includes(k));
     } else {
-      nextBlockIds = [...progress.completedBlockIds, block.id];
-      nextStepKeys = Array.from(new Set([...progress.completedStepKeys, ...blockStepKeys]));
+      nextBlockIds = Array.from(new Set([...cur.completedBlockIds, block.id]));
+      nextStepKeys = Array.from(new Set([...cur.completedStepKeys, ...blockStepKeys]));
       playSuccessChime();
     }
 
-    persistProgress({
-      date: today,
-      completedBlockIds: nextBlockIds,
-      completedStepKeys: nextStepKeys,
-    });
+    persistProgressForDate(selectedDate, nextBlockIds, nextStepKeys);
   };
 
   const toggleStepDone = (block: RoutineBlock, stepIdx: number) => {
-    const today = getTodayDateKey();
+    const cur = activeProgressForSelectedDate;
     const stepKey = `${block.id}:${stepIdx}`;
-    const isStepDone = progress.completedStepKeys.includes(stepKey);
+    const isStepDone = cur.completedStepKeys.includes(stepKey);
 
     const nextStepKeys = isStepDone
-      ? progress.completedStepKeys.filter((k) => k !== stepKey)
-      : [...progress.completedStepKeys, stepKey];
+      ? cur.completedStepKeys.filter((k) => k !== stepKey)
+      : [...cur.completedStepKeys, stepKey];
 
     const allStepsDone =
       block.steps.length > 0 &&
       block.steps.every((_, i) => nextStepKeys.includes(`${block.id}:${i}`));
 
-    let nextBlockIds = progress.completedBlockIds;
+    let nextBlockIds = cur.completedBlockIds;
     if (allStepsDone && !nextBlockIds.includes(block.id)) {
       nextBlockIds = [...nextBlockIds, block.id];
       playSuccessChime();
@@ -157,26 +285,51 @@ export default function DailyRoutineChecklist() {
       nextBlockIds = nextBlockIds.filter((id) => id !== block.id);
     }
 
-    persistProgress({
-      date: today,
-      completedBlockIds: nextBlockIds,
-      completedStepKeys: nextStepKeys,
-    });
+    persistProgressForDate(selectedDate, nextBlockIds, nextStepKeys);
   };
 
-  const handleResetToday = () => {
-    persistProgress({
-      date: getTodayDateKey(),
-      completedBlockIds: [],
-      completedStepKeys: [],
-    });
-    clearDailyRoutineReminderDoneToday();
+  const handleMarkAllForSelectedDate = () => {
+    const allBlockIds = blocks.map((b) => b.id);
+    const allStepKeys = blocks.flatMap((b) => b.steps.map((_, idx) => `${b.id}:${idx}`));
+    persistProgressForDate(selectedDate, allBlockIds, allStepKeys);
+    playSuccessChime();
   };
 
-  const handleRestoreDefault = async () => {
-    if (!(await confirmDialog({ title: 'Restore Default Routine', message: 'Restore the default Daily Routine schedule?', confirmLabel: 'Restore', isDestructive: false }))) return;
-    persistBlocks(DEFAULT_DAILY_ROUTINE);
-    handleResetToday();
+  const handleResetSelectedDay = () => {
+    persistProgressForDate(selectedDate, [], []);
+    if (selectedDate === todayKey) {
+      clearDailyRoutineReminderDoneToday();
+    }
+  };
+
+  const handleAdoptStarterRoutine = () => {
+    const cloned = DEFAULT_DAILY_ROUTINE.map((b) => ({
+      ...b,
+      steps: [...b.steps],
+    }));
+    const nowKey = getTodayDateKey();
+    setSelectedDate(nowKey);
+    persistBlocks(cloned, true);
+    playSuccessChime();
+  };
+
+  const handleLoadExampleRoutine = async () => {
+    if (
+      !(await confirmDialog({
+        title: 'Load Example Routine',
+        message:
+          'Replace your current routine blocks with the 9-block Example Schedule? Your past calendar history will be kept.',
+        confirmLabel: 'Load Example',
+        isDestructive: false,
+      }))
+    ) {
+      return;
+    }
+    const cloned = DEFAULT_DAILY_ROUTINE.map((b) => ({
+      ...b,
+      steps: [...b.steps],
+    }));
+    persistBlocks(cloned, false);
   };
 
   const openAddModal = () => {
@@ -221,8 +374,9 @@ export default function DailyRoutineChecklist() {
             }
           : b
       );
-      persistBlocks(updated);
+      persistBlocks(updated, false);
     } else {
+      const wasEmpty = blocks.length === 0;
       const newBlock: RoutineBlock = {
         id: `routine-${Date.now()}`,
         timeRange,
@@ -231,7 +385,7 @@ export default function DailyRoutineChecklist() {
         steps,
         ...parsedTimes,
       };
-      persistBlocks([...blocks, newBlock]);
+      persistBlocks([...blocks, newBlock], wasEmpty);
     }
 
     setModalOpen(false);
@@ -239,160 +393,588 @@ export default function DailyRoutineChecklist() {
   };
 
   const handleDeleteBlock = async (block: RoutineBlock) => {
-    if (!(await confirmDialog({ title: 'Remove Routine Block', message: `Remove "${block.title}" from your daily routine?`, confirmLabel: 'Remove' }))) return;
-    persistBlocks(blocks.filter((b) => b.id !== block.id));
+    if (
+      !(await confirmDialog({
+        title: 'Remove Routine Block',
+        message: `Remove "${block.title}" from your daily routine?`,
+        confirmLabel: 'Remove',
+      }))
+    ) {
+      return;
+    }
+    persistBlocks(blocks.filter((b) => b.id !== block.id), false);
   };
 
+  const activeBlockIds = useMemo(() => blocks.map((b) => b.id), [blocks]);
+
   const completedCount = useMemo(
-    () => blocks.filter((b) => progress.completedBlockIds.includes(b.id)).length,
-    [blocks, progress.completedBlockIds]
+    () => blocks.filter((b) => activeProgressForSelectedDate.completedBlockIds.includes(b.id)).length,
+    [blocks, activeProgressForSelectedDate.completedBlockIds]
   );
 
   const completionPct = blocks.length > 0 ? Math.round((completedCount / blocks.length) * 100) : 0;
 
+  // Build effective history map including live today progress so calendar updates on every single click
+  const effectiveHistory = useMemo<RoutineHistoryMap>(() => {
+    return {
+      ...history,
+      [todayKey]: {
+        date: todayKey,
+        completedBlockIds: todayProgress.completedBlockIds,
+        completedStepKeys: todayProgress.completedStepKeys,
+        totalBlocks: blocks.length,
+        updatedAt: Date.now(),
+      },
+    };
+  }, [history, todayKey, todayProgress.completedBlockIds, todayProgress.completedStepKeys, blocks.length]);
+
+  const currentStreak = useMemo(
+    () =>
+      computeRoutineStreak({
+        todayKey,
+        startedAtKey,
+        history: effectiveHistory,
+        currentBlocksCount: blocks.length,
+        activeBlockIds,
+      }),
+    [todayKey, startedAtKey, effectiveHistory, blocks.length, activeBlockIds]
+  );
+
+  const calendarCells = useMemo(() => {
+    const firstOfMonth = new Date(viewYear, viewMonth, 1);
+    const startWeekday = firstOfMonth.getDay();
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+    const cells: Array<
+      | { kind: 'blank'; key: string }
+      | {
+          kind: 'day';
+          key: string;
+          dateKey: string;
+          dayNumber: number;
+          mark: ReturnType<typeof evaluateRoutineDayMark>['mark'];
+          completedCount: number;
+          totalCount: number;
+          isFuture: boolean;
+        }
+    > = [];
+
+    for (let i = 0; i < startWeekday; i++) {
+      cells.push({ kind: 'blank', key: `blank-${i}` });
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const dateKey = formatRoutineDateKey(new Date(viewYear, viewMonth, day));
+      const isFuture = dateKey > todayKey;
+      const evaluated = evaluateRoutineDayMark({
+        dateKey,
+        todayKey,
+        startedAtKey,
+        record: effectiveHistory[dateKey],
+        currentBlocksCount: blocks.length,
+        activeBlockIds,
+      });
+      cells.push({
+        kind: 'day',
+        key: dateKey,
+        dateKey,
+        dayNumber: day,
+        mark: evaluated.mark,
+        completedCount: evaluated.completedCount,
+        totalCount: evaluated.totalCount,
+        isFuture,
+      });
+    }
+
+    return cells;
+  }, [viewYear, viewMonth, todayKey, startedAtKey, effectiveHistory, blocks.length, activeBlockIds]);
+
+  const monthSummary = useMemo(() => {
+    let done = 0;
+    let partial = 0;
+    let missed = 0;
+    for (const c of calendarCells) {
+      if (c.kind !== 'day') continue;
+      if (c.mark === 'done') done += 1;
+      else if (c.mark === 'partial') partial += 1;
+      else if (c.mark === 'missed') missed += 1;
+    }
+    const tracked = done + partial + missed;
+    const consistencyPct = tracked > 0 ? Math.round(((done + partial * 0.5) / tracked) * 100) : 0;
+    return { done, partial, missed, tracked, consistencyPct };
+  }, [calendarCells]);
+
+  const selectedDayEval = useMemo(
+    () =>
+      evaluateRoutineDayMark({
+        dateKey: selectedDate,
+        todayKey,
+        startedAtKey,
+        record: effectiveHistory[selectedDate],
+        currentBlocksCount: blocks.length,
+        activeBlockIds,
+      }),
+    [selectedDate, todayKey, startedAtKey, effectiveHistory, blocks.length, activeBlockIds]
+  );
+
+  const nowDateObj = new Date();
+  const isAtCurrentMonth =
+    viewYear === nowDateObj.getFullYear() && viewMonth === nowDateObj.getMonth();
+
+  const goPrevMonth = () => {
+    if (viewMonth === 0) {
+      setViewYear((y) => y - 1);
+      setViewMonth(11);
+    } else {
+      setViewMonth((m) => m - 1);
+    }
+  };
+
+  const goNextMonth = () => {
+    if (isAtCurrentMonth) return;
+    if (viewMonth === 11) {
+      setViewYear((y) => y + 1);
+      setViewMonth(0);
+    } else {
+      setViewMonth((m) => m + 1);
+    }
+  };
+
+  const jumpToToday = () => {
+    const d = new Date();
+    const curKey = formatRoutineDateKey(d);
+    setViewYear(d.getFullYear());
+    setViewMonth(d.getMonth());
+    setSelectedDate(curKey);
+  };
+
   return (
     <div className={styles.container}>
       <header className={styles.pageHeader}>
-        <h1 className={styles.pageTitle}>Daily Routine</h1>
-
-        <div className={styles.summaryActions}>
-          <button type="button" className={styles.btnGhost} onClick={handleResetToday}>
-            <RotateCcw size={13} />
-            <span>Reset Today</span>
-          </button>
-          <button type="button" className={styles.btnGhost} onClick={handleRestoreDefault}>
-            <span>Restore Default</span>
-          </button>
-          <button type="button" className={styles.btnPrimary} onClick={openAddModal}>
-            <Plus size={14} />
-            <span>Add Block</span>
-          </button>
+        <div className={styles.titleBlock}>
+          <h1 className={styles.pageTitle}>Daily Routine</h1>
+          {blocks.length > 0 && (
+            <p className={styles.pageSubtitle}>
+              Repeatable daily structure synced with Focus Mode and your consistency map.
+            </p>
+          )}
         </div>
-      </header>
 
-      <div className={styles.progressSection}>
-        <div className={styles.summaryTextRow}>
-          <span className={styles.summaryLabel}>
-            {completedCount} of {blocks.length} completed today
-          </span>
-          <span className={styles.summaryPct}>{completionPct}%</span>
-        </div>
-        <div className={styles.progressTrack}>
-          <div className={styles.progressFill} style={{ width: `${completionPct}%` }} />
-        </div>
-      </div>
-
-      {blocks.length === 0 ? (
-        <div className={styles.emptyState}>
-          <span>No routine blocks configured yet.</span>
+        {blocks.length > 0 && (
           <div className={styles.summaryActions}>
-            <button type="button" className={styles.btnGhost} onClick={handleRestoreDefault}>
-              Restore Default Schedule
+            <button type="button" className={styles.btnGhost} onClick={handleResetSelectedDay}>
+              <RotateCcw size={13} />
+              <span>{isViewingToday ? 'Reset Today' : 'Clear Day'}</span>
+            </button>
+            <button type="button" className={styles.btnGhost} onClick={handleLoadExampleRoutine}>
+              <span>Load Example</span>
             </button>
             <button type="button" className={styles.btnPrimary} onClick={openAddModal}>
-              <Plus size={14} /> Add Block
+              <Plus size={14} />
+              <span>Add Block</span>
             </button>
           </div>
-        </div>
-      ) : (
-        <div className={styles.list}>
-          {blocks.map((block) => {
-            const isDone = progress.completedBlockIds.includes(block.id);
-            const isNow =
-              !isDone &&
-              typeof block.startMinute === 'number' &&
-              typeof block.endMinute === 'number' &&
-              nowMinutes >= block.startMinute &&
-              nowMinutes < block.endMinute;
+        )}
+      </header>
 
-            return (
-              <article
-                key={block.id}
-                className={`${styles.blockCard} ${isNow ? styles.blockCardNow : ''} ${isDone ? styles.blockCardDone : ''}`}
+      {blocks.length === 0 ? (
+        /* NEW USER ONBOARDING: Calendar map stays hidden until they adopt the example or create their own routine */
+        <section className={styles.starterCard} aria-label="Set up your daily routine">
+          <div className={styles.starterTop}>
+            <div className={styles.starterCopy}>
+              <span className={styles.starterEyebrow}>Daily Rhythm Setup</span>
+              <h2 className={styles.starterHeading}>Start with an example routine or build your own</h2>
+              <p className={styles.starterDesc}>
+                Use our structured 9-block daily rhythm as a ready-made foundation—you can edit, reorder,
+                or delete any block anytime—or start from a blank schedule. Your personal Routine
+                Consistency Calendar unlocks automatically the day you begin.
+              </p>
+            </div>
+
+            <div className={styles.starterCtaRow}>
+              <button
+                type="button"
+                className={styles.btnPrimaryLarge}
+                onClick={handleAdoptStarterRoutine}
               >
-                <div className={styles.blockHeader}>
-                  <div className={styles.blockHeaderLeft}>
+                <Check size={15} />
+                <span>Use Example Routine (9 Blocks)</span>
+              </button>
+              <button type="button" className={styles.btnGhostLarge} onClick={openAddModal}>
+                <Plus size={15} />
+                <span>Create Custom Routine</span>
+              </button>
+            </div>
+          </div>
+
+          <div className={styles.starterPreviewSection}>
+            <div className={styles.starterPreviewHeader}>
+              <span className={styles.starterPreviewLabel}>
+                Example Schedule Preview · 7:00 AM – 9:00 PM
+              </span>
+              <span className={styles.starterPreviewHint}>Fully editable after adding</span>
+            </div>
+
+            <div className={styles.starterPreviewGrid}>
+              {DEFAULT_DAILY_ROUTINE.map((sample) => (
+                <div key={sample.id} className={styles.starterSampleCard}>
+                  <span className={styles.timeLabel}>{sample.timeRange}</span>
+                  <strong className={styles.starterSampleTitle}>{sample.title}</strong>
+                  <span className={styles.starterSampleSteps}>
+                    {sample.steps.slice(0, 2).join(' · ')}
+                    {sample.steps.length > 2 ? ` · +${sample.steps.length - 2} more` : ''}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : (
+        /* ACTIVE ROUTINE WORKSPACE: Checklist on left + Monthly Consistency Calendar on right */
+        <div className={styles.workspaceGrid}>
+          <div className={styles.mainColumn}>
+            {!isViewingToday && (
+              <div className={styles.pastDayBanner}>
+                <div className={styles.pastDayInfo}>
+                  <span className={styles.pastDayTag}>Past Day</span>
+                  <span className={styles.pastDayText}>
+                    Inspecting &amp; editing <strong>{formatHumanDate(selectedDate)}</strong> — check off any blocks you completed.
+                  </span>
+                </div>
+                <div className={styles.pastDayActions}>
+                  {completedCount < blocks.length && (
                     <button
                       type="button"
-                      className={`${styles.blockCheckBtn} ${isDone ? styles.blockCheckBtnDone : ''}`}
-                      onClick={() => toggleBlockDone(block)}
-                      aria-label={isDone ? `Mark ${block.title} incomplete` : `Complete ${block.title}`}
+                      className={styles.btnGhostSmall}
+                      onClick={handleMarkAllForSelectedDate}
                     >
-                      {isDone && <Check size={13} strokeWidth={2.5} />}
+                      Mark All Done
                     </button>
+                  )}
+                  <button type="button" className={styles.btnBackToday} onClick={jumpToToday}>
+                    Back to Today
+                  </button>
+                </div>
+              </div>
+            )}
 
-                    <div className={styles.blockTitleGroup}>
-                      <div className={styles.blockMetaRow}>
-                        <span className={styles.timeLabel}>{block.timeRange}</span>
-                        {isNow && <span className={styles.nowBadge}>Current</span>}
+            <div className={styles.progressSection}>
+              <div className={styles.summaryTextRow}>
+                <span className={styles.summaryLabel}>
+                  {completedCount} of {blocks.length} completed{' '}
+                  {isViewingToday ? 'today' : `on ${formatHumanDate(selectedDate)}`}
+                </span>
+                <span className={styles.summaryPct}>{completionPct}%</span>
+              </div>
+              <div className={styles.progressTrack}>
+                <div className={styles.progressFill} style={{ width: `${completionPct}%` }} />
+              </div>
+            </div>
+
+            <div className={styles.list}>
+              {blocks.map((block) => {
+                const isDone = activeProgressForSelectedDate.completedBlockIds.includes(block.id);
+                const isNow =
+                  isViewingToday &&
+                  !isDone &&
+                  typeof block.startMinute === 'number' &&
+                  typeof block.endMinute === 'number' &&
+                  nowMinutes >= block.startMinute &&
+                  nowMinutes < block.endMinute;
+
+                return (
+                  <article
+                    key={block.id}
+                    className={`${styles.blockCard} ${isNow ? styles.blockCardNow : ''} ${
+                      isDone ? styles.blockCardDone : ''
+                    }`}
+                  >
+                    <div className={styles.blockHeader}>
+                      <div className={styles.blockHeaderLeft}>
+                        <button
+                          type="button"
+                          className={`${styles.blockCheckBtn} ${isDone ? styles.blockCheckBtnDone : ''}`}
+                          onClick={() => toggleBlockDone(block)}
+                          aria-label={
+                            isDone ? `Mark ${block.title} incomplete` : `Complete ${block.title}`
+                          }
+                        >
+                          {isDone && <Check size={13} strokeWidth={2.5} />}
+                        </button>
+
+                        <div className={styles.blockTitleGroup}>
+                          <div className={styles.blockMetaRow}>
+                            <span className={styles.timeLabel}>{block.timeRange}</span>
+                            {isNow && <span className={styles.nowBadge}>Current</span>}
+                          </div>
+                          <h2 className={`${styles.blockTitle} ${isDone ? styles.blockTitleDone : ''}`}>
+                            {block.title}
+                          </h2>
+                          {block.subLabel && <p className={styles.blockSubLabel}>{block.subLabel}</p>}
+                        </div>
                       </div>
-                      <h2 className={`${styles.blockTitle} ${isDone ? styles.blockTitleDone : ''}`}>
-                        {block.title}
-                      </h2>
-                      {block.subLabel && <p className={styles.blockSubLabel}>{block.subLabel}</p>}
-                    </div>
-                  </div>
 
-                  <div className={styles.blockActions}>
-                    {!isDone && (
-                      <button
-                        type="button"
-                        className={styles.focusBlockBtn}
-                        onClick={() => {
-                          selectFocusRoutine(block, { autoStart: true });
-                          router.push('/focus');
-                        }}
-                        title={`Start Focus Mode (${computeRoutineFocusMinutes(block).durationMinutes}m scheduled)`}
-                      >
-                        <Play size={11} />
-                        <span>Focus · {computeRoutineFocusMinutes(block).durationMinutes}m</span>
-                      </button>
+                      <div className={styles.blockActions}>
+                        {isViewingToday && !isDone && (
+                          <button
+                            type="button"
+                            className={styles.focusBlockBtn}
+                            onClick={() => {
+                              selectFocusRoutine(block, { autoStart: true });
+                              router.push('/focus');
+                            }}
+                            title={`Start Focus Mode (${computeRoutineFocusMinutes(block).durationMinutes}m scheduled)`}
+                          >
+                            <Play size={11} />
+                            <span>Focus · {computeRoutineFocusMinutes(block).durationMinutes}m</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className={styles.iconBtn}
+                          onClick={() => openEditModal(block)}
+                          title="Edit block"
+                          aria-label={`Edit ${block.title}`}
+                        >
+                          <Pencil size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.iconBtn}
+                          onClick={() => handleDeleteBlock(block)}
+                          title="Delete block"
+                          aria-label={`Delete ${block.title}`}
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    </div>
+
+                    {block.steps.length > 0 && (
+                      <div className={styles.stepsList}>
+                        {block.steps.map((step, stepIdx) => {
+                          const stepKey = `${block.id}:${stepIdx}`;
+                          const stepDone =
+                            activeProgressForSelectedDate.completedStepKeys.includes(stepKey);
+                          return (
+                            <button
+                              key={stepKey}
+                              type="button"
+                              className={`${styles.stepRow} ${stepDone ? styles.stepRowDone : ''}`}
+                              onClick={() => toggleStepDone(block, stepIdx)}
+                            >
+                              <span
+                                className={`${styles.stepBox} ${stepDone ? styles.stepBoxDone : ''}`}
+                              >
+                                {stepDone && <Check size={10} strokeWidth={3} />}
+                              </span>
+                              <span className={styles.stepText}>{step}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     )}
-                    <button
-                      type="button"
-                      className={styles.iconBtn}
-                      onClick={() => openEditModal(block)}
-                      title="Edit block"
-                      aria-label={`Edit ${block.title}`}
-                    >
-                      <Pencil size={13} />
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+
+          <aside className={styles.calendarAside} aria-label="Routine consistency calendar">
+            <div className={styles.calendarCard}>
+              <button
+                type="button"
+                className={styles.calendarMobileToggle}
+                onClick={() => setMobileCalendarOpen((open) => !open)}
+                aria-expanded={mobileCalendarOpen}
+              >
+                <div className={styles.calendarMobileTitleGroup}>
+                  <span className={styles.calendarCardTitle}>Routine Map</span>
+                  <span className={styles.calendarMobileMeta}>
+                    {currentStreak}d streak · {monthSummary.done} done · {monthSummary.missed} missed
+                  </span>
+                </div>
+                <ChevronDown
+                  size={16}
+                  className={`${styles.calendarChevron} ${
+                    mobileCalendarOpen ? styles.calendarChevronOpen : ''
+                  }`}
+                />
+              </button>
+
+              <div
+                className={`${styles.calendarBody} ${
+                  mobileCalendarOpen ? styles.calendarBodyOpen : ''
+                }`}
+              >
+                <div className={styles.calendarTopRow}>
+                  <span className={styles.calendarCardTitleDesktop}>Routine Map</span>
+                  {(!isViewingToday || !isAtCurrentMonth) && (
+                    <button type="button" className={styles.jumpTodayBtn} onClick={jumpToToday}>
+                      Today
                     </button>
-                    <button
-                      type="button"
-                      className={styles.iconBtn}
-                      onClick={() => handleDeleteBlock(block)}
-                      title="Delete block"
-                      aria-label={`Delete ${block.title}`}
-                    >
-                      <Trash2 size={13} />
-                    </button>
+                  )}
+                </div>
+
+                <div className={styles.statsRow}>
+                  <div className={styles.statTile}>
+                    <span className={styles.statValue}>
+                      {currentStreak} {currentStreak === 1 ? 'day' : 'days'}
+                    </span>
+                    <span className={styles.statLabel}>Full Streak</span>
+                  </div>
+                  <div className={styles.statTile}>
+                    <span className={styles.statValue}>
+                      {monthSummary.tracked > 0 ? `${monthSummary.consistencyPct}%` : 'New'}
+                    </span>
+                    <span className={styles.statLabel}>
+                      {monthSummary.done} done · {monthSummary.partial} partial · {monthSummary.missed} missed
+                    </span>
                   </div>
                 </div>
 
-                {block.steps.length > 0 && (
-                  <div className={styles.stepsList}>
-                    {block.steps.map((step, stepIdx) => {
-                      const stepKey = `${block.id}:${stepIdx}`;
-                      const stepDone = progress.completedStepKeys.includes(stepKey);
-                      return (
-                        <button
-                          key={stepKey}
-                          type="button"
-                          className={`${styles.stepRow} ${stepDone ? styles.stepRowDone : ''}`}
-                          onClick={() => toggleStepDone(block, stepIdx)}
-                        >
-                          <span className={`${styles.stepBox} ${stepDone ? styles.stepBoxDone : ''}`}>
-                            {stepDone && <Check size={10} strokeWidth={3} />}
-                          </span>
-                          <span className={styles.stepText}>{step}</span>
-                        </button>
-                      );
-                    })}
+                <div className={styles.calMonthHeader}>
+                  <button
+                    type="button"
+                    className={styles.calNavBtn}
+                    onClick={goPrevMonth}
+                    aria-label="Previous month"
+                  >
+                    <ChevronLeft size={15} />
+                  </button>
+                  <span className={styles.calMonthLabel}>
+                    {formatMonthYear(viewYear, viewMonth)}
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.calNavBtn}
+                    onClick={goNextMonth}
+                    disabled={isAtCurrentMonth}
+                    aria-label="Next month"
+                  >
+                    <ChevronRight size={15} />
+                  </button>
+                </div>
+
+                <div className={styles.calWeekdayRow}>
+                  {WEEKDAY_LABELS.map((lbl, idx) => (
+                    <span key={`${lbl}-${idx}`} className={styles.calWeekday}>
+                      {lbl}
+                    </span>
+                  ))}
+                </div>
+
+                <div className={styles.calGrid}>
+                  {calendarCells.map((cell) => {
+                    if (cell.kind === 'blank') {
+                      return <div key={cell.key} className={styles.calBlank} aria-hidden="true" />;
+                    }
+
+                    const isSelected = cell.dateKey === selectedDate;
+                    const isTodayCell = cell.dateKey === todayKey;
+
+                    const markClass =
+                      cell.mark === 'done'
+                        ? styles.calDayDone
+                        : cell.mark === 'partial'
+                        ? styles.calDayPartial
+                        : cell.mark === 'missed'
+                        ? styles.calDayMissed
+                        : cell.mark === 'today_pending'
+                        ? styles.calDayTodayPending
+                        : styles.calDayUntracked;
+
+                    const statusTitle =
+                      cell.mark === 'done'
+                        ? `${formatHumanDate(cell.dateKey)}: Done (${cell.completedCount}/${cell.totalCount})`
+                        : cell.mark === 'partial'
+                        ? `${formatHumanDate(cell.dateKey)}: Partial (${cell.completedCount}/${cell.totalCount})`
+                        : cell.mark === 'missed'
+                        ? `${formatHumanDate(cell.dateKey)}: Missed (0/${cell.totalCount})`
+                        : isTodayCell
+                        ? `Today (${cell.completedCount}/${cell.totalCount})`
+                        : formatHumanDate(cell.dateKey);
+
+                    return (
+                      <button
+                        key={cell.key}
+                        type="button"
+                        disabled={cell.isFuture}
+                        onClick={() => setSelectedDate(cell.dateKey)}
+                        title={statusTitle}
+                        aria-label={statusTitle}
+                        aria-pressed={isSelected}
+                        className={`${styles.calDayBtn} ${markClass} ${
+                          isSelected ? styles.calDaySelected : ''
+                        }`}
+                      >
+                        <span className={styles.calDayNum}>{cell.dayNumber}</span>
+                        <span className={styles.calDayIndicator} aria-hidden="true">
+                          {cell.mark === 'done' ? (
+                            <Check size={9} strokeWidth={3} />
+                          ) : cell.mark === 'partial' ? (
+                            <span className={styles.dotPartial} />
+                          ) : cell.mark === 'missed' ? (
+                            <span className={styles.dotMissed} />
+                          ) : isTodayCell ? (
+                            <span className={styles.dotToday} />
+                          ) : null}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className={styles.calLegend}>
+                  <span className={styles.legendItem}>
+                    <span className={`${styles.legendSwatch} ${styles.legendDone}`} />
+                    <span>Done</span>
+                  </span>
+                  <span className={styles.legendItem}>
+                    <span className={`${styles.legendSwatch} ${styles.legendPartial}`} />
+                    <span>Partial</span>
+                  </span>
+                  <span className={styles.legendItem}>
+                    <span className={`${styles.legendSwatch} ${styles.legendMissed}`} />
+                    <span>Missed</span>
+                  </span>
+                </div>
+
+                <div className={styles.selectedDaySummary}>
+                  <div className={styles.selectedDayHeader}>
+                    <strong className={styles.selectedDayDate}>
+                      {isViewingToday ? 'Today' : formatHumanDate(selectedDate)}
+                    </strong>
+                    <span
+                      className={`${styles.selectedDayStatusBadge} ${
+                        selectedDayEval.mark === 'done'
+                          ? styles.statusBadgeDone
+                          : selectedDayEval.mark === 'partial'
+                          ? styles.statusBadgePartial
+                          : selectedDayEval.mark === 'missed'
+                          ? styles.statusBadgeMissed
+                          : styles.statusBadgeNeutral
+                      }`}
+                    >
+                      {selectedDayEval.mark === 'done'
+                        ? 'Done'
+                        : selectedDayEval.mark === 'partial'
+                        ? 'Partial'
+                        : selectedDayEval.mark === 'missed'
+                        ? 'Missed'
+                        : isViewingToday
+                        ? 'In Progress'
+                        : 'Before Start'}
+                    </span>
                   </div>
-                )}
-              </article>
-            );
-          })}
+                  <p className={styles.selectedDayHint}>
+                    {selectedDayEval.completedCount} of {selectedDayEval.totalCount} blocks completed
+                    {!isViewingToday ? ' · Toggle blocks on the left to update' : ''}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </aside>
         </div>
       )}
 
