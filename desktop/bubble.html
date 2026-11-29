@@ -376,15 +376,18 @@
     }
 
     .edgeLineHandle:hover,
-    .edgeLineHandle.active,
+    .edgeLineHandle.active {
+      width: 22px;
+    }
+
     .edgeLineHandle.focusActive {
       width: 36px;
     }
 
     .edgeLineHandle:hover .edgeSliver,
     .edgeLineHandle.active .edgeSliver {
-      width: 32px;
-      height: 70px;
+      width: 16px;
+      height: 66px;
       opacity: 1;
       background: var(--edge-hover-bg);
       border-color: var(--edge-hover-border);
@@ -394,7 +397,7 @@
 
     .edgeLineHandle.focusActive .edgeSliver {
       width: 35px;
-      height: 76px;
+      height: 72px;
       opacity: 1;
       background: var(--edge-hover-bg);
       border-color: var(--edge-hover-border);
@@ -421,23 +424,21 @@
       opacity: 0.28;
     }
 
-    .edgeMiniLogo {
+    .edgeGripLine {
       position: relative;
       z-index: 1;
-      width: 15px;
-      height: 15px;
-      object-fit: contain;
+      width: 2px;
+      height: 20px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
       opacity: 0;
-      transform: scale(0.75);
-      transition: opacity 0.14s ease, transform 0.16s ease;
+      transition: opacity 0.14s ease;
       pointer-events: none;
     }
 
-    .edgeLineHandle:hover .edgeMiniLogo,
-    .edgeLineHandle.active .edgeMiniLogo,
-    .edgeLineHandle.focusActive .edgeMiniLogo {
+    .edgeLineHandle:hover:not(.focusActive) .edgeGripLine,
+    .edgeLineHandle.active:not(.focusActive) .edgeGripLine {
       opacity: 1;
-      transform: scale(1);
     }
 
     .edgeTimerText {
@@ -569,7 +570,7 @@
         title="Click or swipe inward for Edge Sidebar · Drag up/down to move · Right-click for styles">
         <span class="edgeSliver">
           <span id="edge-progress-fill" class="edgeProgressFill"></span>
-          <img src="logo.png" alt="Sariling Mundo" class="edgeMiniLogo" />
+          <span class="edgeGripLine" aria-hidden="true"></span>
           <span id="edge-timer-text" class="edgeTimerText">25:00</span>
         </span>
       </div>
