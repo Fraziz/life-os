@@ -2,9 +2,7 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
-  ArrowLeft,
   Play,
   Pause,
   RotateCcw,
@@ -110,22 +108,21 @@ const FONT_COLORS = [
 const SOUNDSCAPES: { id: AmbientSoundType; title: string; subtitle: string; icon: string }[] = [
   { id: 'gamma40', title: '40Hz Gamma', subtitle: 'Hyperfocus', icon: '🧠' },
   { id: 'alpha10', title: '10Hz Alpha', subtitle: 'Deep Focus', icon: '🧘' },
-  { id: 'pink',    title: 'Pink Noise', subtitle: 'ADHD Shield', icon: '🛡️' },
-  { id: 'brown',   title: 'Deep Brown', subtitle: 'Heavy Focus', icon: '\u{1F3A7}' },
-  { id: 'white',   title: 'White Noise', subtitle: 'Sound Mask', icon: '\u{1F4FB}' },
-  { id: 'rain',    title: 'Gentle Rain', subtitle: 'Calm Rainfall', icon: '\u{1F327}' },
+  { id: 'pink', title: 'Pink Noise', subtitle: 'ADHD Shield', icon: '🛡️' },
+  { id: 'brown', title: 'Deep Brown', subtitle: 'Heavy Focus', icon: '\u{1F3A7}' },
+  { id: 'white', title: 'White Noise', subtitle: 'Sound Mask', icon: '\u{1F4FB}' },
+  { id: 'rain', title: 'Gentle Rain', subtitle: 'Calm Rainfall', icon: '\u{1F327}' },
   { id: 'thunder', title: 'Distant Thunder', subtitle: 'Rolling Storm', icon: '\u{26C8}' },
-  { id: 'waves',   title: 'Ocean Waves', subtitle: 'Rhythmic Tide', icon: '\u{1F30A}' },
-  { id: 'stream',  title: 'River Stream', subtitle: 'Flowing Water', icon: '\u{1F4A7}' },
-  { id: 'forest',  title: 'Forest Birds', subtitle: 'Nature Chirp', icon: '\u{1F332}' },
-  { id: 'fire',    title: 'Campfire', subtitle: 'Warm Crackle', icon: '\u{1F525}' },
-  { id: 'wind',    title: 'Mountain Wind', subtitle: 'Alpine Breeze', icon: '\u{1F4A8}' },
-  { id: 'cafe',    title: 'Cozy Cafe', subtitle: 'Quiet Chatter', icon: '\u{2615}' },
-  { id: 'drone',   title: 'Space Drone', subtitle: 'Deep Ambience', icon: '\u{1F30C}' },
+  { id: 'waves', title: 'Ocean Waves', subtitle: 'Rhythmic Tide', icon: '\u{1F30A}' },
+  { id: 'stream', title: 'River Stream', subtitle: 'Flowing Water', icon: '\u{1F4A7}' },
+  { id: 'forest', title: 'Forest Birds', subtitle: 'Nature Chirp', icon: '\u{1F332}' },
+  { id: 'fire', title: 'Campfire', subtitle: 'Warm Crackle', icon: '\u{1F525}' },
+  { id: 'wind', title: 'Mountain Wind', subtitle: 'Alpine Breeze', icon: '\u{1F4A8}' },
+  { id: 'cafe', title: 'Cozy Cafe', subtitle: 'Quiet Chatter', icon: '\u{2615}' },
+  { id: 'drone', title: 'Space Drone', subtitle: 'Deep Ambience', icon: '\u{1F30C}' },
 ];
 
 export default function FocusPage() {
-  const router = useRouter();
   const {
     activeTask,
     activeDoc,
@@ -142,7 +139,6 @@ export default function FocusPage() {
     startTimer,
     pauseTimer,
     resetTimer,
-    deferSession,
     finishSession,
     selectFocusTask,
     selectFocusRoutine,
@@ -178,26 +174,8 @@ export default function FocusPage() {
   const { quickDump } = useInbox();
   const { settings } = useSettings();
 
-  const [hideTimerDigits, setHideTimerDigits] = useState(false);
   const [showAllFocusSteps, setShowAllFocusSteps] = useState(false);
   const [focusMakingEasier, setFocusMakingEasier] = useState(false);
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('life_os_focus_hide_timer_v1');
-      if (saved === 'true') setHideTimerDigits(true);
-    } catch {}
-  }, []);
-
-  const toggleHideTimerDigits = () => {
-    setHideTimerDigits((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem('life_os_focus_hide_timer_v1', String(next));
-      } catch {}
-      return next;
-    });
-  };
 
   const [taskPickerOpen, setTaskPickerOpen] = useState(false);
   const [targetTab, setTargetTab] = useState<'tasks' | 'routine' | 'knowledge' | 'videos'>('tasks');
@@ -230,36 +208,6 @@ export default function FocusPage() {
   // ADHD Superpowers state
   const [ambientSound, setAmbientSound] = useState<AmbientSoundType>('off');
   const [ambientVol, setAmbientVol] = useState(0.35);
-
-  const backDestination =
-    activeTargetType === 'routine'
-      ? '/routine'
-      : activeTargetType === 'knowledge'
-      ? '/knowledge'
-      : '/';
-
-  const backLabel =
-    activeTargetType === 'routine'
-      ? 'Back to Routine'
-      : activeTargetType === 'knowledge'
-      ? 'Back to Library'
-      : 'Back';
-
-  const handleGoBack = () => {
-    router.push(backDestination);
-  };
-
-  const handleNotNow = () => {
-    if (ambientSound !== 'off') {
-      stopAmbientSound();
-      setAmbientSound('off');
-    }
-    if (isZenMode) {
-      toggleZenMode();
-    }
-    deferSession();
-    router.push(backDestination);
-  };
   const [parkingLotInput, setParkingLotInput] = useState('');
   const [parkedNotice, setParkedNotice] = useState(false);
   const [zenParkOpen, setZenParkOpen] = useState(false);
@@ -613,7 +561,7 @@ export default function FocusPage() {
     } catch {
       try {
         document.execCommand('hiliteColor', false, c.bg);
-      } catch {}
+      } catch { }
     }
 
     const saved = container.innerHTML;
@@ -767,7 +715,7 @@ export default function FocusPage() {
       } catch {
         try {
           document.execCommand('foreColor', false, colorVal);
-        } catch {}
+        } catch { }
       }
       const saved = container.innerHTML;
       updateDoc(activeDoc.id, { content: saved });
@@ -940,8 +888,8 @@ export default function FocusPage() {
                     ? 'VIDEO LESSON'
                     : 'BOOK'
                   : activeTargetType === 'routine' && activeRoutineBlock
-                  ? 'ROUTINE'
-                  : 'TARGET'}
+                    ? 'ROUTINE'
+                    : 'TARGET'}
               </span>
               <span
                 className={styles.zenTargetTitle}
@@ -949,15 +897,15 @@ export default function FocusPage() {
                   activeDoc
                     ? activeDoc.title
                     : activeTargetType === 'routine' && activeRoutineBlock
-                    ? activeRoutineBlock.title
-                    : liveActiveTask?.title || customTaskTitle || 'Focus Session'
+                      ? activeRoutineBlock.title
+                      : liveActiveTask?.title || customTaskTitle || 'Focus Session'
                 }
               >
                 {activeDoc
                   ? activeDoc.title
                   : activeTargetType === 'routine' && activeRoutineBlock
-                  ? activeRoutineBlock.title
-                  : liveActiveTask?.title || customTaskTitle || 'Focus Session'}
+                    ? activeRoutineBlock.title
+                    : liveActiveTask?.title || customTaskTitle || 'Focus Session'}
               </span>
             </div>
           </div>
@@ -1113,15 +1061,6 @@ export default function FocusPage() {
         <header className={`${styles.header} ${activeDoc && focusViewMode === 'book' ? styles.headerCompact : ''}`}>
           <div className={styles.titleArea}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className={styles.btnHeaderBack}
-                onClick={handleGoBack}
-                title={`Return (${backLabel})`}
-              >
-                <ArrowLeft size={14} />
-                <span>{backLabel}</span>
-              </button>
               <h1 className={styles.title}>Focus Mode</h1>
               {activeDoc && (
                 <span className={styles.toastSaved}>
@@ -1151,15 +1090,6 @@ export default function FocusPage() {
                 </button>
               </div>
             )}
-
-            <button
-              type="button"
-              className={styles.btnHeaderNotNow}
-              onClick={handleNotNow}
-              title="Step away without completing or logging this session"
-            >
-              <span>Not Now</span>
-            </button>
 
             <button
               className={styles.btnZen}
@@ -1384,43 +1314,25 @@ export default function FocusPage() {
                 >
                   Long Break
                 </button>
-                <button
-                  type="button"
-                  className={`${styles.modeTab} ${hideTimerDigits ? styles.activeMode : ''}`}
-                  onClick={toggleHideTimerDigits}
-                  title="Hide countdown digits to reduce time pressure"
-                >
-                  {hideTimerDigits ? 'Show Timer' : 'Hide Timer'}
-                </button>
               </div>
 
-              {/* Formal Digital Timer Display Card (Optional Calm Hidden Digits) */}
-              {!hideTimerDigits ? (
-                <div className={styles.timerDisplayCard} data-tour="focus-timer">
-                  <div className={styles.timerNumber}>
-                    {mode === 'flow'
-                      ? formatTimer(secondsElapsed)
-                      : formatTimer(secondsRemaining)}
-                  </div>
-                  <div className={styles.timerMetaRow}>
-                    <span className={styles.timerModeLabel}>
-                      {mode === 'flow' ? 'FLOW' : mode.replace('_', ' ').toUpperCase()}
-                    </span>
-                    <span className={styles.timerStatusDot}>•</span>
-                    <span className={styles.timerStatusText}>
-                      {isRunning ? 'ACTIVE' : 'READY'}
-                    </span>
-                  </div>
+              {/* Formal Digital Timer Display Card */}
+              <div className={styles.timerDisplayCard} data-tour="focus-timer">
+                <div className={styles.timerNumber}>
+                  {mode === 'flow'
+                    ? formatTimer(secondsElapsed)
+                    : formatTimer(secondsRemaining)}
                 </div>
-              ) : (
-                <div className={styles.quietTimerBanner} data-tour="focus-timer">
-                  <span>
-                    {isRunning
-                      ? 'Timer running quietly in the background — focus at your own pace.'
-                      : 'Timer digits hidden — start whenever you are ready.'}
+                <div className={styles.timerMetaRow}>
+                  <span className={styles.timerModeLabel}>
+                    {mode === 'flow' ? 'FLOW' : mode.replace('_', ' ').toUpperCase()}
+                  </span>
+                  <span className={styles.timerStatusDot}>•</span>
+                  <span className={styles.timerStatusText}>
+                    {isRunning ? 'ACTIVE' : 'READY'}
                   </span>
                 </div>
-              )}
+              </div>
 
               {/* Current Task / Target Details */}
               <div className={styles.currentTaskArea} data-tour="focus-task-select">
@@ -1490,10 +1402,10 @@ export default function FocusPage() {
                   {activeDoc
                     ? activeDoc.title
                     : activeTargetType === 'routine' && activeRoutineBlock
-                    ? activeRoutineBlock.title
-                    : liveActiveTask
-                    ? liveActiveTask.title
-                    : customTaskTitle || 'Focus Session'}
+                      ? activeRoutineBlock.title
+                      : liveActiveTask
+                        ? liveActiveTask.title
+                        : customTaskTitle || 'Focus Session'}
                 </h2>
 
                 {activeTargetType === 'routine' && activeRoutineBlock?.subLabel && (
@@ -1550,8 +1462,8 @@ export default function FocusPage() {
                               {nextStep
                                 ? `Next Routine Step (${completedCount}/${rSteps.length} done)`
                                 : rSteps.length > 0
-                                ? `All ${rSteps.length} routine steps completed`
-                                : 'Routine Focus'}
+                                  ? `All ${rSteps.length} routine steps completed`
+                                  : 'Routine Focus'}
                             </span>
 
                             {rSteps.length > 1 && (
@@ -1655,61 +1567,83 @@ export default function FocusPage() {
                   ) : (
                     (() => {
                       const allSubs = liveActiveTask?.subtasks || [];
-                    const completedCount = allSubs.filter((s) => s.completed).length;
-                    const nextStep = allSubs.find((s) => !s.completed) || null;
+                      const completedCount = allSubs.filter((s) => s.completed).length;
+                      const nextStep = allSubs.find((s) => !s.completed) || null;
 
-                    return (
-                      <>
-                        <div className={styles.subtasksHeaderRow}>
-                          <span className={styles.subtasksLabel}>
-                            {nextStep
-                              ? `Next Action (${completedCount}/${allSubs.length} done)`
-                              : allSubs.length > 0
-                              ? `All ${allSubs.length} steps completed`
-                              : 'Next Action'}
-                          </span>
+                      return (
+                        <>
+                          <div className={styles.subtasksHeaderRow}>
+                            <span className={styles.subtasksLabel}>
+                              {nextStep
+                                ? `Next Action (${completedCount}/${allSubs.length} done)`
+                                : allSubs.length > 0
+                                  ? `All ${allSubs.length} steps completed`
+                                  : 'Next Action'}
+                            </span>
 
-                          {allSubs.length > 1 && (
-                            <button
-                              type="button"
-                              className={styles.btnMagicBreakdown}
-                              onClick={() => setShowAllFocusSteps((v) => !v)}
-                            >
-                              {showAllFocusSteps ? 'Focus on 1 step' : `All steps (${allSubs.length})`}
-                            </button>
-                          )}
-
-                          {liveActiveTask && allSubs.length === 0 && (
-                            <button
-                              type="button"
-                              className={styles.btnMagicBreakdown}
-                              disabled={focusMakingEasier}
-                              onClick={async () => {
-                                setFocusMakingEasier(true);
-                                try {
-                                  const { steps } = await makeTaskEasierSteps(
-                                    liveActiveTask,
-                                    settings.aiSettings
-                                  );
-                                  breakdownTask(liveActiveTask.id, steps);
-                                  playSubtaskTick();
-                                } finally {
-                                  setFocusMakingEasier(false);
-                                }
-                              }}
-                            >
-                              {focusMakingEasier ? 'Generating steps…' : 'Break Into Steps'}
-                            </button>
-                          )}
-                        </div>
-
-                        {allSubs.length > 0 ? (
-                          showAllFocusSteps ? (
-                            allSubs.map((sub) => (
-                              <div
-                                key={sub.id}
-                                className={`${styles.subtaskRow} ${sub.completed ? styles.done : ''}`}
+                            {allSubs.length > 1 && (
+                              <button
+                                type="button"
+                                className={styles.btnMagicBreakdown}
+                                onClick={() => setShowAllFocusSteps((v) => !v)}
                               >
+                                {showAllFocusSteps ? 'Focus on 1 step' : `All steps (${allSubs.length})`}
+                              </button>
+                            )}
+
+                            {liveActiveTask && allSubs.length === 0 && (
+                              <button
+                                type="button"
+                                className={styles.btnMagicBreakdown}
+                                disabled={focusMakingEasier}
+                                onClick={async () => {
+                                  setFocusMakingEasier(true);
+                                  try {
+                                    const { steps } = await makeTaskEasierSteps(
+                                      liveActiveTask,
+                                      settings.aiSettings
+                                    );
+                                    breakdownTask(liveActiveTask.id, steps);
+                                    playSubtaskTick();
+                                  } finally {
+                                    setFocusMakingEasier(false);
+                                  }
+                                }}
+                              >
+                                {focusMakingEasier ? 'Generating steps…' : 'Break Into Steps'}
+                              </button>
+                            )}
+                          </div>
+
+                          {allSubs.length > 0 ? (
+                            showAllFocusSteps ? (
+                              allSubs.map((sub) => (
+                                <div
+                                  key={sub.id}
+                                  className={`${styles.subtaskRow} ${sub.completed ? styles.done : ''}`}
+                                >
+                                  <button
+                                    type="button"
+                                    style={{
+                                      background: 'transparent',
+                                      border: 'none',
+                                      cursor: 'pointer',
+                                      padding: 0,
+                                      color: sub.completed
+                                        ? 'var(--color-success)'
+                                        : 'var(--color-text-faint)',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                    }}
+                                    onClick={(e) => handleSubtaskCheck(e, sub.id)}
+                                  >
+                                    {sub.completed ? <CheckSquare size={16} /> : <Square size={16} />}
+                                  </button>
+                                  <span style={{ flex: 1, textAlign: 'left' }}>{sub.title}</span>
+                                </div>
+                              ))
+                            ) : nextStep ? (
+                              <div className={styles.nextActionSpotlightRow}>
                                 <button
                                   type="button"
                                   style={{
@@ -1717,71 +1651,49 @@ export default function FocusPage() {
                                     border: 'none',
                                     cursor: 'pointer',
                                     padding: 0,
-                                    color: sub.completed
-                                      ? 'var(--color-success)'
-                                      : 'var(--color-text-faint)',
+                                    color: 'var(--color-accent)',
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                   }}
-                                  onClick={(e) => handleSubtaskCheck(e, sub.id)}
+                                  onClick={(e) => handleSubtaskCheck(e, nextStep.id)}
+                                  aria-label="Complete next action"
                                 >
-                                  {sub.completed ? <CheckSquare size={16} /> : <Square size={16} />}
+                                  <Square size={17} />
                                 </button>
-                                <span style={{ flex: 1, textAlign: 'left' }}>{sub.title}</span>
+                                <span style={{ flex: 1, textAlign: 'left', fontWeight: 600 }}>
+                                  {nextStep.title}
+                                </span>
                               </div>
-                            ))
-                          ) : nextStep ? (
-                            <div className={styles.nextActionSpotlightRow}>
-                              <button
-                                type="button"
+                            ) : (
+                              <p
                                 style={{
-                                  background: 'transparent',
-                                  border: 'none',
-                                  cursor: 'pointer',
-                                  padding: 0,
-                                  color: 'var(--color-accent)',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
+                                  fontSize: '12px',
+                                  color: 'var(--color-success)',
+                                  margin: 0,
+                                  padding: '4px 0',
                                 }}
-                                onClick={(e) => handleSubtaskCheck(e, nextStep.id)}
-                                aria-label="Complete next action"
                               >
-                                <Square size={17} />
-                              </button>
-                              <span style={{ flex: 1, textAlign: 'left', fontWeight: 600 }}>
-                                {nextStep.title}
-                              </span>
-                            </div>
+                                Every step on this task is complete—nice work!
+                              </p>
+                            )
                           ) : (
                             <p
                               style={{
                                 fontSize: '12px',
-                                color: 'var(--color-success)',
+                                color: 'var(--color-text-muted)',
                                 margin: 0,
                                 padding: '4px 0',
+                                textAlign: 'left',
                               }}
                             >
-                              Every step on this task is complete—nice work!
+                              {liveActiveTask
+                                ? 'Select "Break Into Steps" to divide this task into clear, actionable steps.'
+                                : 'Choose a task above or start a calm open focus session.'}
                             </p>
-                          )
-                        ) : (
-                          <p
-                            style={{
-                              fontSize: '12px',
-                              color: 'var(--color-text-muted)',
-                              margin: 0,
-                              padding: '4px 0',
-                              textAlign: 'left',
-                            }}
-                          >
-                            {liveActiveTask
-                              ? 'Select "Break Into Steps" to divide this task into clear, actionable steps.'
-                              : 'Choose a task above or start a calm open focus session.'}
-                          </p>
-                        )}
-                      </>
-                    );
-                  })()
+                          )}
+                        </>
+                      );
+                    })()
                   )}
                 </div>
               )}
@@ -1805,14 +1717,6 @@ export default function FocusPage() {
                   onClick={() => setFinishModalOpen(true)}
                 >
                   Finish
-                </button>
-                <button
-                  type="button"
-                  className={styles.btnDefer}
-                  onClick={handleNotNow}
-                  title="Step away and return without logging"
-                >
-                  Not Now
                 </button>
               </div>
 
@@ -1947,14 +1851,6 @@ export default function FocusPage() {
                     onClick={() => setFinishModalOpen(true)}
                   >
                     Finish
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.bookUtilityBtn}
-                    onClick={handleNotNow}
-                    title="Step away without completing"
-                  >
-                    Not Now
                   </button>
                 </div>
               </div>
@@ -2189,63 +2085,6 @@ export default function FocusPage() {
           ) : (
             /* ── Standard Timer View Right Sidebar ── */
             <aside className={styles.sideSection}>
-              <div className={styles.sideCard}>
-                <div className={styles.sideCardHeader}>
-                  <span className={styles.sideCardTitle}>Session Controls</span>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {isRunning ? (
-                    <button className={styles.sideBtnPause} onClick={pauseTimer}>
-                      Pause
-                    </button>
-                  ) : (
-                    <button className={styles.sideBtnStart} onClick={startTimer}>
-                      {secondsElapsed > 0 ? 'Resume' : 'Start Focus'}
-                    </button>
-                  )}
-
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-                    <button className={styles.sideActionBtn} onClick={resetTimer}>
-                      Reset
-                    </button>
-                    <button
-                      className={styles.sideActionBtn}
-                      onClick={() => setTaskPickerOpen(true)}
-                      title="Switch target"
-                    >
-                      Switch Target
-                    </button>
-                  </div>
-
-                  <button
-                    className={styles.sideBtnFinish}
-                    onClick={() => setFinishModalOpen(true)}
-                  >
-                    Finish & Log
-                  </button>
-
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-                    <button
-                      type="button"
-                      className={styles.sideActionBtn}
-                      onClick={handleGoBack}
-                      title="Return to previous view while keeping timer state"
-                    >
-                      {backLabel}
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.sideActionBtn}
-                      onClick={handleNotNow}
-                      title="Cancel active focus timer and step away without logging"
-                    >
-                      Not Now
-                    </button>
-                  </div>
-                </div>
-              </div>
-
               {/* ── Today's Progress ── */}
               {todayProgressList.length > 0 && (
                 <div className={styles.sideCard}>
@@ -2739,10 +2578,10 @@ export default function FocusPage() {
               {activeDoc
                 ? `Reading: "${activeDoc.title}"`
                 : activeTargetType === 'routine' && activeRoutineBlock
-                ? `Routine: "${activeRoutineBlock.title}"`
-                : activeTask
-                ? `"${activeTask.title}"`
-                : customTaskTitle}.
+                  ? `Routine: "${activeRoutineBlock.title}"`
+                  : activeTask
+                    ? `"${activeTask.title}"`
+                    : customTaskTitle}.
             </p>
 
             <form onSubmit={handleFinishSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
