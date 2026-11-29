@@ -1620,8 +1620,11 @@ function createPopoverWindow() {
 }
 
 async function refreshPopover() {
-  if (!popoverWindow || popoverWindow.isDestroyed()) return;
   const snap = await readWorkspaceSnapshot();
+  if (snap && snap.focusState && typeof snap.focusState === 'object') {
+    currentFocusState = snap.focusState;
+  }
+  sendBubbleState();
   if (!popoverWindow || popoverWindow.isDestroyed()) return;
   popoverWindow.webContents.send('popover:snapshot', snap);
 }
@@ -2449,6 +2452,18 @@ if (!gotSingleLock) {
                       completedBlockIds: blockIds,
                       completedStepKeys: stepKeys,
                     }));
+                    try {
+                      const rawRHist = localStorage.getItem('life_os_daily_routine_history_v1');
+                      const rHist = rawRHist ? JSON.parse(rawRHist) : {};
+                      rHist[todayStr] = {
+                        date: todayStr,
+                        completedBlockIds: blockIds,
+                        completedStepKeys: stepKeys,
+                        totalBlocks: Array.isArray(blocks) ? blocks.length : 0,
+                        updatedAt: now,
+                      };
+                      localStorage.setItem('life_os_daily_routine_history_v1', JSON.stringify(rHist));
+                    } catch {}
                     window.dispatchEvent(new Event('life_os_daily_routine_reminder_updated'));
                   } else if (cur.targetType === 'task') {
                     const rawTasks = localStorage.getItem('life_os_tasks_v1');
@@ -2504,6 +2519,24 @@ if (!gotSingleLock) {
               const now = new Date().toISOString();
               const next = list.map((t) => (t && t.id === ${safeId} ? { ...t, status: 'done', completedAt: now, updatedAt: now } : t));
               localStorage.setItem('life_os_tasks_v1', JSON.stringify(next));
+              try {
+                const rawFoc = localStorage.getItem('life_os_active_focus_v1');
+                const curFoc = rawFoc ? JSON.parse(rawFoc) : null;
+                if (curFoc && curFoc.targetType === 'task' && curFoc.targetId === ${safeId}) {
+                  const dur = curFoc.durationSeconds || 1500;
+                  localStorage.setItem('life_os_active_focus_v1', JSON.stringify({
+                    ...curFoc,
+                    isRunning: false,
+                    endTimeMs: null,
+                    pausedSecondsRemaining: dur,
+                    accumulatedElapsedSeconds: 0,
+                    runStartedAtMs: null,
+                    sessionStartedAt: null,
+                    updatedAtMs: Date.now(),
+                  }));
+                  window.dispatchEvent(new CustomEvent('life_os_focus_updated'));
+                }
+              } catch {}
               window.dispatchEvent(new CustomEvent('life_os_cloud_synced'));
               return true;
             } catch {
@@ -2549,6 +2582,26 @@ if (!gotSingleLock) {
                 };
               });
               localStorage.setItem('life_os_tasks_v1', JSON.stringify(next));
+              if (parentDone) {
+                try {
+                  const rawFoc = localStorage.getItem('life_os_active_focus_v1');
+                  const curFoc = rawFoc ? JSON.parse(rawFoc) : null;
+                  if (curFoc && curFoc.targetType === 'task' && curFoc.targetId === ${safeTaskId}) {
+                    const dur = curFoc.durationSeconds || 1500;
+                    localStorage.setItem('life_os_active_focus_v1', JSON.stringify({
+                      ...curFoc,
+                      isRunning: false,
+                      endTimeMs: null,
+                      pausedSecondsRemaining: dur,
+                      accumulatedElapsedSeconds: 0,
+                      runStartedAtMs: null,
+                      sessionStartedAt: null,
+                      updatedAtMs: Date.now(),
+                    }));
+                    window.dispatchEvent(new CustomEvent('life_os_focus_updated'));
+                  }
+                } catch {}
+              }
               window.dispatchEvent(new CustomEvent('life_os_cloud_synced'));
               return { ok: true, completed: subDone, allDone: parentDone };
             } catch {
@@ -2607,6 +2660,26 @@ if (!gotSingleLock) {
                 };
                 localStorage.setItem('life_os_daily_routine_history_v1', JSON.stringify(hist));
               } catch {}
+              if (!wasDone) {
+                try {
+                  const rawFoc = localStorage.getItem('life_os_active_focus_v1');
+                  const curFoc = rawFoc ? JSON.parse(rawFoc) : null;
+                  if (curFoc && curFoc.targetType === 'routine' && curFoc.targetId === ${safeId}) {
+                    const dur = curFoc.durationSeconds || 1500;
+                    localStorage.setItem('life_os_active_focus_v1', JSON.stringify({
+                      ...curFoc,
+                      isRunning: false,
+                      endTimeMs: null,
+                      pausedSecondsRemaining: dur,
+                      accumulatedElapsedSeconds: 0,
+                      runStartedAtMs: null,
+                      sessionStartedAt: null,
+                      updatedAtMs: Date.now(),
+                    }));
+                    window.dispatchEvent(new CustomEvent('life_os_focus_updated'));
+                  }
+                } catch {}
+              }
               window.dispatchEvent(new Event('life_os_daily_routine_reminder_updated'));
               window.dispatchEvent(new CustomEvent('life_os_cloud_synced'));
               return { ok: true, isDone: !wasDone };
@@ -2673,6 +2746,26 @@ if (!gotSingleLock) {
                 };
                 localStorage.setItem('life_os_daily_routine_history_v1', JSON.stringify(hist));
               } catch {}
+              if (blockCompleted) {
+                try {
+                  const rawFoc = localStorage.getItem('life_os_active_focus_v1');
+                  const curFoc = rawFoc ? JSON.parse(rawFoc) : null;
+                  if (curFoc && curFoc.targetType === 'routine' && curFoc.targetId === ${safeId}) {
+                    const dur = curFoc.durationSeconds || 1500;
+                    localStorage.setItem('life_os_active_focus_v1', JSON.stringify({
+                      ...curFoc,
+                      isRunning: false,
+                      endTimeMs: null,
+                      pausedSecondsRemaining: dur,
+                      accumulatedElapsedSeconds: 0,
+                      runStartedAtMs: null,
+                      sessionStartedAt: null,
+                      updatedAtMs: Date.now(),
+                    }));
+                    window.dispatchEvent(new CustomEvent('life_os_focus_updated'));
+                  }
+                } catch {}
+              }
               window.dispatchEvent(new Event('life_os_daily_routine_reminder_updated'));
               window.dispatchEvent(new CustomEvent('life_os_cloud_synced'));
               return { ok: true, stepDone, blockCompleted };

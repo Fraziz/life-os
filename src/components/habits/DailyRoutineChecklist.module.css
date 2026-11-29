@@ -545,6 +545,18 @@
   color: var(--color-text-inverse);
 }
 
+.focusBlockBtnActive {
+  background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface));
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.focusBlockBtnActive:hover {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-text-inverse);
+}
+
 .iconBtn {
   width: 30px;
   height: 30px;

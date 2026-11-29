@@ -630,7 +630,7 @@
         fs &&
         ((fs.accumulatedElapsedSeconds || 0) > 0 || (remSec > 0 && remSec < durSec))
       );
-      const showFocus = Boolean(isRunning || isPausedMid);
+      const showFocus = Boolean(!(fs && fs.targetDone) && (isRunning || isPausedMid));
 
       elLineHandle.classList.toggle('focusActive', showFocus);
       elLineHandle.classList.toggle('focusPaused', isPausedMid);

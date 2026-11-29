@@ -7,6 +7,8 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
+  Pause,
   Pencil,
   Play,
   Plus,
@@ -62,9 +64,26 @@ function formatMonthYear(year: number, monthIndex: number): string {
   });
 }
 
+function formatFocusCountdown(seconds: number): string {
+  const safe = Math.max(0, Math.floor(seconds));
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
 export default function DailyRoutineChecklist() {
   const router = useRouter();
-  const { selectFocusRoutine } = useFocus();
+  const {
+    activeTargetType,
+    activeRoutineBlock,
+    isRunning: focusIsRunning,
+    secondsRemaining: focusSecondsRemaining,
+    secondsElapsed: focusSecondsElapsed,
+    timerDurationSeconds: focusDurationSeconds,
+    startTimer: startFocusTimer,
+    pauseTimer: pauseFocusTimer,
+    selectFocusRoutine,
+  } = useFocus();
   const { confirm: confirmDialog } = useConfirm();
 
   const [todayKey, setTodayKey] = useState<string>(() => getTodayDateKey());
@@ -423,7 +442,7 @@ export default function DailyRoutineChecklist() {
         completedBlockIds: todayProgress.completedBlockIds,
         completedStepKeys: todayProgress.completedStepKeys,
         totalBlocks: blocks.length,
-        updatedAt: Date.now(),
+        updatedAt: history[todayKey]?.updatedAt || 0,
       },
     };
   }, [history, todayKey, todayProgress.completedBlockIds, todayProgress.completedStepKeys, blocks.length]);
@@ -715,20 +734,57 @@ export default function DailyRoutineChecklist() {
                       </div>
 
                       <div className={styles.blockActions}>
-                        {isViewingToday && !isDone && (
-                          <button
-                            type="button"
-                            className={styles.focusBlockBtn}
-                            onClick={() => {
-                              selectFocusRoutine(block, { autoStart: true });
-                              router.push('/focus');
-                            }}
-                            title={`Start Focus Mode (${computeRoutineFocusMinutes(block).durationMinutes}m scheduled)`}
-                          >
-                            <Play size={11} />
-                            <span>Focus · {computeRoutineFocusMinutes(block).durationMinutes}m</span>
-                          </button>
-                        )}
+                        {isViewingToday &&
+                          !isDone &&
+                          (activeTargetType === 'routine' &&
+                          activeRoutineBlock?.id === block.id &&
+                          (focusIsRunning ||
+                            focusSecondsElapsed > 0 ||
+                            (focusDurationSeconds > 0 &&
+                              focusSecondsRemaining < focusDurationSeconds)) ? (
+                            <>
+                              <button
+                                type="button"
+                                className={`${styles.focusBlockBtn} ${styles.focusBlockBtnActive}`}
+                                onClick={() =>
+                                  focusIsRunning ? pauseFocusTimer() : startFocusTimer()
+                                }
+                                title={
+                                  focusIsRunning
+                                    ? 'Pause synced Focus timer'
+                                    : 'Resume synced Focus timer'
+                                }
+                              >
+                                {focusIsRunning ? <Pause size={11} /> : <Play size={11} />}
+                                <span>
+                                  {focusIsRunning ? 'Focusing' : 'Paused'} ·{' '}
+                                  {formatFocusCountdown(focusSecondsRemaining)}
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                className={styles.iconBtn}
+                                onClick={() => router.push('/focus')}
+                                title="Open Focus Space"
+                                aria-label="Open Focus Space"
+                              >
+                                <ExternalLink size={13} />
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              className={styles.focusBlockBtn}
+                              onClick={() => {
+                                selectFocusRoutine(block, { autoStart: true });
+                                router.push('/focus');
+                              }}
+                              title={`Start Focus Mode (${computeRoutineFocusMinutes(block).durationMinutes}m scheduled)`}
+                            >
+                              <Play size={11} />
+                              <span>Focus · {computeRoutineFocusMinutes(block).durationMinutes}m</span>
+                            </button>
+                          ))}
                         <button
                           type="button"
                           className={styles.iconBtn}

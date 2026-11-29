@@ -10,6 +10,7 @@ import {
   ROUTINE_STORAGE_KEY,
   ROUTINE_REMINDER_EVENT,
   computeRoutineFocusMinutes,
+  getRoutineProgressToday,
   setRoutineBlockCompletedToday,
   type RoutineBlock,
 } from '@/utils/dailyRoutineReminder';
@@ -112,6 +113,7 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
   const [hydratedActiveFocus, setHydratedActiveFocus] = useState<boolean>(false);
 
   const sessionStartRef = useRef<string | null>(null);
+  const focusHistoryRef = useRef<FocusSession[]>([]);
   const liveStateRef = useRef<PersistedFocusState>({
     targetType: 'task',
     targetId: null,
@@ -148,8 +150,11 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
       const savedHistory = localStorage.getItem(FOCUS_HISTORY_KEY);
       if (savedHistory) {
         const parsed = JSON.parse(savedHistory);
-        setFocusHistory(Array.isArray(parsed) ? parsed : []);
+        const list = Array.isArray(parsed) ? parsed : [];
+        focusHistoryRef.current = list;
+        setFocusHistory(list);
       } else {
+        focusHistoryRef.current = [];
         setFocusHistory([]);
       }
     } catch (err) {
@@ -255,17 +260,97 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
     };
   }, [hydrateFromStorage]);
 
-  // Keep activeRoutineBlock synced when routine blocks in localStorage change
+  // Automatically stop & log Focus timer whenever the active Task or Routine Block is marked Done
+  const stopTimerOnTargetCompleted = useCallback(
+    (completedTitle: string, completedId: string | undefined, targetKind: 'task' | 'routine') => {
+      const cur = liveStateRef.current;
+      const dur = cur.durationSeconds || 25 * 60;
+      const wasStarted =
+        cur.isRunning ||
+        (cur.accumulatedElapsedSeconds || 0) > 0 ||
+        Boolean(cur.sessionStartedAt);
+      const isMidTimer = wasStarted || (dur > 0 && cur.pausedSecondsRemaining < dur);
+
+      if (!isMidTimer) return;
+
+      stopTimerAlarm();
+      const now = Date.now();
+      const runDelta =
+        cur.isRunning && cur.runStartedAtMs
+          ? Math.max(0, Math.floor((now - cur.runStartedAtMs) / 1000))
+          : 0;
+      const totalSec = (cur.accumulatedElapsedSeconds || 0) + runDelta;
+
+      const stoppedState: PersistedFocusState = {
+        ...cur,
+        isRunning: false,
+        endTimeMs: null,
+        pausedSecondsRemaining: dur,
+        accumulatedElapsedSeconds: 0,
+        runStartedAtMs: null,
+        sessionStartedAt: null,
+        updatedAtMs: now,
+      };
+      setIsRunning(false);
+      setSecondsRemaining(dur);
+      setSecondsElapsed(0);
+      persistLiveFocus(stoppedState);
+
+      if (wasStarted && totalSec >= 3) {
+        const elapsedMinutes = Math.max(1, Math.round(totalSec / 60));
+        const newSession: FocusSession = {
+          id: `foc-${now}`,
+          taskId: completedId,
+          taskTitle: targetKind === 'routine' ? `Routine: ${completedTitle}` : completedTitle,
+          durationMinutes: elapsedMinutes,
+          mode: cur.mode || 'pomodoro',
+          startedAt: cur.sessionStartedAt || sessionStartRef.current || new Date(now).toISOString(),
+          completedAt: new Date(now).toISOString(),
+        };
+        const nextHist = [newSession, ...focusHistoryRef.current];
+        focusHistoryRef.current = nextHist;
+        setFocusHistory(nextHist);
+        try {
+          localStorage.setItem(FOCUS_HISTORY_KEY, JSON.stringify(nextHist));
+        } catch {}
+      }
+    },
+    [persistLiveFocus]
+  );
+
+  // Keep activeRoutineBlock synced and auto-stop timer when routine block is checked Done
   useEffect(() => {
     const syncRoutine = () => {
-      if (!activeRoutineBlock) return;
+      const cur = liveStateRef.current;
+      const targetRoutineId = activeRoutineBlock?.id || (cur.targetType === 'routine' ? cur.targetId : null);
+      if (!targetRoutineId) return;
+
       const blocks = readRoutineBlocksFromStorage();
-      const fresh = blocks.find((b) => b.id === activeRoutineBlock.id);
-      if (fresh) setActiveRoutineBlock(fresh);
+      const fresh = blocks.find((b) => b.id === targetRoutineId);
+      if (fresh && activeRoutineBlock && fresh !== activeRoutineBlock) {
+        setActiveRoutineBlock(fresh);
+      }
+
+      if (cur.targetType === 'routine' && cur.targetId === targetRoutineId) {
+        const todayProg = getRoutineProgressToday();
+        if (todayProg.completedBlockIds.includes(targetRoutineId)) {
+          stopTimerOnTargetCompleted(
+            fresh?.title || activeRoutineBlock?.title || cur.targetTitle || 'Routine Block',
+            targetRoutineId,
+            'routine'
+          );
+        }
+      }
     };
     window.addEventListener(ROUTINE_REMINDER_EVENT, syncRoutine);
-    return () => window.removeEventListener(ROUTINE_REMINDER_EVENT, syncRoutine);
-  }, [activeRoutineBlock]);
+    window.addEventListener('storage', syncRoutine);
+    window.addEventListener('life_os_cloud_synced', syncRoutine);
+    return () => {
+      window.removeEventListener(ROUTINE_REMINDER_EVENT, syncRoutine);
+      window.removeEventListener('storage', syncRoutine);
+      window.removeEventListener('life_os_cloud_synced', syncRoutine);
+    };
+  }, [activeRoutineBlock, stopTimerOnTargetCompleted]);
 
   // Sync default active task from tasks list (only when nothing has been selected or hydrated)
   useEffect(() => {
@@ -285,15 +370,24 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
     }
   }, [tasks, activeTask, activeDoc, activeRoutineBlock, hydratedActiveFocus]);
 
-  // Keep activeTask synced when tasks list updates
+  // Keep activeTask synced and auto-stop timer when task is marked Done
   useEffect(() => {
-    if (activeTask) {
-      const fresh = tasks.find((t) => t.id === activeTask.id);
-      if (fresh && fresh !== activeTask) {
-        setActiveTask(fresh);
-      }
+    const cur = liveStateRef.current;
+    const targetTaskId = activeTask?.id || (cur.targetType === 'task' ? cur.targetId : null);
+    if (!targetTaskId) return;
+
+    const fresh = tasks.find((t) => t.id === targetTaskId);
+    if (fresh && activeTask && fresh !== activeTask) {
+      setActiveTask(fresh);
     }
-  }, [tasks, activeTask]);
+    if (fresh && fresh.status === 'done' && cur.targetType === 'task' && cur.targetId === targetTaskId) {
+      stopTimerOnTargetCompleted(
+        fresh.title || cur.targetTitle || 'Task',
+        fresh.id,
+        'task'
+      );
+    }
+  }, [tasks, activeTask, stopTimerOnTargetCompleted]);
 
   // Keep activeDoc synced if knowledge doc content is updated
   useEffect(() => {
@@ -306,6 +400,7 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
   }, [docs, activeDoc]);
 
   const saveHistory = (newHistory: FocusSession[]) => {
+    focusHistoryRef.current = newHistory;
     setFocusHistory(newHistory);
     try {
       localStorage.setItem(FOCUS_HISTORY_KEY, JSON.stringify(newHistory));
