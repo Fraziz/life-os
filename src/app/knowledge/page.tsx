@@ -112,6 +112,7 @@ import {
   extractVideoLessonData,
   extractVideoLessonNotes,
   extractAllVideoLessons,
+  stripAndRecoverHtmlComments,
   type VideoLessonItem,
 } from '@/utils/videoLesson';
 const AddVideoLessonModal = dynamic(() => import('@/components/study/AddVideoLessonModal'), { ssr: false });
@@ -217,11 +218,20 @@ export function renderMarkdownTables(text: string): string {
 export function renderMarkdown(md: string): string {
   if (!md) return '';
 
-  // 1. Extract and preserve Code Blocks (using token without underscores to avoid italic clash)
+  // 0. Strip clipboard comments (<!--StartFragment-->) and recover any comment-trapped book HTML
+  let html = stripAndRecoverHtmlComments(md);
+  if (!html.trim()) return '';
+
+  // 1. Extract and preserve Code Blocks & existing <pre> blocks (token without underscores avoids italic clash)
   const codeBlocks: string[] = [];
-  let html = md.replace(/```([\s\S]*?)```/gm, (_, code) => {
+  html = html.replace(/```([\s\S]*?)```/gm, (_, code) => {
     const idx = codeBlocks.length;
     codeBlocks.push(`<pre><code>${code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>`);
+    return `@@CODEBLOCK${idx}@@`;
+  });
+  html = html.replace(/<pre\b[\s\S]*?<\/pre>/gi, (preHtml) => {
+    const idx = codeBlocks.length;
+    codeBlocks.push(preHtml);
     return `@@CODEBLOCK${idx}@@`;
   });
 
@@ -260,8 +270,23 @@ export function renderMarkdown(md: string): string {
     return `@@HTMLLINK${idx}@@`;
   });
 
+  // Clean up any stray video timestamp chip tags or buttons before tag tokenization
+  html = html
+    .replace(/<button[^>]*class=["'][^"']*video-timestamp-chip[^"']*["'][^>]*>[\s\S]*?<\/button>/gi, '')
+    .replace(/<span[^>]*class=["'][^"']*video-timestamp-chip[^"']*["'][^>]*>[\s\S]*?<\/span>/gi, '')
+    .replace(/\[00:00\]/g, '')
+    .replace(/(?:--\s*){3,}/g, '');
+
+  // Protect existing HTML tags (<p>, <div>, <mark style="...">, <iframe>, etc.) so markdown rules never corrupt attributes
+  const htmlTags: string[] = [];
+  html = html.replace(/<\/?[a-zA-Z][a-zA-Z0-9-]*(?:\s+[^<>]*)?\/?>/g, (tag) => {
+    const idx = htmlTags.length;
+    htmlTags.push(tag);
+    return `@@HTMLTAG${idx}@@`;
+  });
+
   // 6. Autolink standalone raw URLs (https://..., http://..., or www....)
-  html = html.replace(/(^|[^"'>=\/\w])(https?:\/\/[^\s<]+|www\.[^\s<]+)/g, (match, prefix, rawUrl) => {
+  html = html.replace(/(^|[^"'>=\/\w])(https?:\/\/[^\s<@]+|www\.[^\s<@]+)/g, (match, prefix, rawUrl) => {
     let url = rawUrl;
     let trailing = '';
     const punctMatch = url.match(/[.,;:!?)"']+$/);
@@ -278,13 +303,6 @@ export function renderMarkdown(md: string): string {
 
   // 7. Inline code
   html = html.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
-
-  // Clean up any stray video timestamp chip tags or buttons
-  html = html
-    .replace(/<button[^>]*class=["'][^"']*video-timestamp-chip[^"']*["'][^>]*>[\s\S]*?<\/button>/gi, '')
-    .replace(/<span[^>]*class=["'][^"']*video-timestamp-chip[^"']*["'][^>]*>[\s\S]*?<\/span>/gi, '')
-    .replace(/\[00:00\]/g, '')
-    .replace(/(?:--\s*){3,}/g, '');
 
   // 8. Key Ideas & Callouts
   html = html.replace(/>>>(.+?)<<</g, '<blockquote class="callout">$1</blockquote>');
@@ -316,8 +334,8 @@ export function renderMarkdown(md: string): string {
     return match.replace(`_${inner}_`, `<em>${inner}</em>`);
   });
 
-  // 14. Inline arrows
-  html = html.replace(/\s*->\s*/g, ' &rarr; ');
+  // 14. Inline arrows (strictly avoid matching `-->`)
+  html = html.replace(/(^|[^\-!]) ?-> ?/gm, '$1 &rarr; ');
 
   // 15. Checkboxes (before list items)
   html = html.replace(/^[ \t]*- \[x\] (.+)$/gm, '<div class="md-check done">&#10003; $1</div>');
@@ -337,7 +355,8 @@ export function renderMarkdown(md: string): string {
   // 19. Horizontal rule
   html = html.replace(/^---$/gm, '<hr/>');
 
-  // 20. Restore Code blocks, Tables, and Links
+  // 20. Restore HTML Tags, Code blocks, Tables, and Links
+  html = html.replace(/@@HTMLTAG(\d+)@@/g, (_, idx) => htmlTags[Number(idx)] || '');
   html = html.replace(/@@CODEBLOCK(\d+)@@/g, (_, idx) => codeBlocks[Number(idx)] || '');
   html = html.replace(/@@HTMLTABLE(\d+)@@/g, (_, idx) => htmlTables[Number(idx)] || '');
   html = html.replace(/@@HTMLLINK(\d+)@@/g, (_, idx) => htmlLinks[Number(idx)] || '');
@@ -845,6 +864,7 @@ export default function KnowledgePage() {
   const typingHistoryTimerRef = useRef<NodeJS.Timeout | null>(null);
   const performUndoRef = useRef<() => void>(() => { });
   const performRedoRef = useRef<() => void>(() => { });
+  const handleSaveRef = useRef<() => void>(() => { });
 
   // Microsoft Word-Style Live Active Formatting & Link Popover
   const [activeFormats, setActiveFormats] = useState({
@@ -1581,7 +1601,7 @@ export default function KnowledgePage() {
       const current = selectedDoc?.content || fContent || '';
       const updated = `${current}\n\n${blockHtml}\n\n`;
       setFContent(updated);
-      if (selectedDoc) updateDoc(selectedDoc.id, { content: updated, docType: 'video-lesson' });
+      if (selectedDoc) updateDoc(selectedDoc.id, { content: updated });
     }
 
     if (editor && isEdit) {
@@ -1589,7 +1609,7 @@ export default function KnowledgePage() {
       editor.innerHTML = cleaned;
       setFContent(cleaned);
       pushHistorySnapshot(cleaned);
-      if (selectedDoc) updateDoc(selectedDoc.id, { content: cleaned, docType: 'video-lesson' });
+      if (selectedDoc) updateDoc(selectedDoc.id, { content: cleaned });
     }
   };
 
@@ -2230,7 +2250,7 @@ export default function KnowledgePage() {
             a.setAttribute('target', '_blank');
             a.setAttribute('rel', 'noopener noreferrer');
           });
-          htmlSnippet = doc.body.innerHTML;
+          htmlSnippet = sanitizeRichHtml(stripAndRecoverHtmlComments(doc.body.innerHTML));
         }
       } catch { }
     }
@@ -2241,6 +2261,7 @@ export default function KnowledgePage() {
     }
 
     insertContentIntoRichEditor(editor, plainText, htmlSnippet);
+    editorDirtyRef.current = true;
     setFContent(editor.innerHTML);
     pushHistorySnapshot(editor.innerHTML);
     updateActiveFormats();
@@ -2265,8 +2286,14 @@ export default function KnowledgePage() {
         return;
       }
 
-      // Ctrl+Z and Ctrl+Y in Edit Mode (Text Editor)
+      // Ctrl+S, Ctrl+Z, and Ctrl+Y in Edit Mode (Text Editor)
       if (editorMode === 'edit') {
+        if (key === 's') {
+          e.preventDefault();
+          handleSaveRef.current();
+          return;
+        }
+
         const activeEl = document.activeElement;
         // Don't intercept if user is typing in title input or modal inputs
         if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA') && activeEl !== editorRef.current) {
@@ -2367,6 +2394,10 @@ export default function KnowledgePage() {
     }
   };
 
+  const loadedDocIdRef = useRef<string | null>(null);
+  const prevEditorModeRef = useRef<typeof editorMode>(editorMode);
+  const editorDirtyRef = useRef<boolean>(false);
+
   // Helper to convert content into rich HTML for live editing, Word doc, and book reading
   const getRichHtml = (content: string, isEdit = (editorMode === 'edit')) => {
     if (!content) return '';
@@ -2374,9 +2405,17 @@ export default function KnowledgePage() {
     return sanitizeRichHtml(transformVideoLessonsInHtml(html, isEdit));
   };
 
-  // Load doc into editor
+  // Load doc into editor when switching documents (never interrupt active editing on same-doc updates)
   useEffect(() => {
-    if (selectedDoc) {
+    if (!selectedDoc) {
+      loadedDocIdRef.current = null;
+      return;
+    }
+
+    const isDifferentDoc = loadedDocIdRef.current !== selectedDoc.id;
+    if (isDifferentDoc) {
+      loadedDocIdRef.current = selectedDoc.id;
+      editorDirtyRef.current = false;
       setFTitle(selectedDoc.title);
       setFContent(selectedDoc.content);
       setFStatus(selectedDoc.status);
@@ -2396,10 +2435,10 @@ export default function KnowledgePage() {
 
       // Populate rich editor and book view with HTML
       setTimeout(() => {
-        const html = getRichHtml(selectedDoc.content || '');
+        const html = getRichHtml(selectedDoc.content || '', false);
         isInternalChange.current = true;
         if (editorRef.current) {
-          editorRef.current.innerHTML = html;
+          editorRef.current.innerHTML = getRichHtml(selectedDoc.content || '', true);
         }
         if (bookEditorRef.current) {
           bookEditorRef.current.innerHTML = html;
@@ -2408,13 +2447,29 @@ export default function KnowledgePage() {
         historyStackRef.current = [html];
         historyIndexRef.current = 0;
       }, 0);
+    } else if (editorMode !== 'edit') {
+      // Same document updated externally (e.g. cloud sync or reader highlights) while NOT actively editing
+      setFTitle(selectedDoc.title);
+      setFContent(selectedDoc.content);
+      setFStatus(selectedDoc.status);
+      setFCategory(selectedDoc.category || 'general');
+      setFIsPinned(selectedDoc.isPinned || false);
+      setFReadStatus(selectedDoc.readStatus || 'reading');
+      setFReadProgress(selectedDoc.readProgress ?? 0);
+      setFCurrentPage(selectedDoc.currentPage);
+      setFTotalPages(selectedDoc.totalPages);
+      setFTags((Array.isArray(selectedDoc.tags) ? selectedDoc.tags : []).join(', '));
+      setFDreamId(selectedDoc.linkedDreamId || '');
+      setFGoalId(selectedDoc.linkedGoalId || '');
+      setFProjectId(selectedDoc.linkedProjectId || '');
+      setFTaskId(selectedDoc.linkedTaskId || '');
     }
-  }, [selectedDoc]);
+  }, [selectedDoc, editorMode]);
 
   // Keep book reader innerHTML in sync when in book mode
   useEffect(() => {
     if (editorMode === 'book' && bookEditorRef.current) {
-      const html = getRichHtml(selectedDoc?.content || fContent || '');
+      const html = getRichHtml(selectedDoc?.content || fContent || '', false);
       if (bookEditorRef.current.innerHTML !== html) {
         isInternalChange.current = true;
         bookEditorRef.current.innerHTML = html;
@@ -2425,16 +2480,19 @@ export default function KnowledgePage() {
 
   // Synchronize rich editor DOM when entering edit mode or selecting a document (never while user is typing!)
   useEffect(() => {
-    if (editorMode === 'edit' && editorRef.current) {
+    const justEnteredEditMode = prevEditorModeRef.current !== 'edit' && editorMode === 'edit';
+    prevEditorModeRef.current = editorMode;
+
+    if (editorMode === 'edit' && editorRef.current && !isCreating) {
       const isFocused = typeof document !== 'undefined' && (document.activeElement === editorRef.current || editorRef.current.contains(document.activeElement));
-      // Only initialize if editor is not focused, currently empty, and not creating a new blank doc
-      if (!isFocused && !editorRef.current.innerHTML.trim() && !isCreating) {
-        const initialHtml = getRichHtml(selectedDoc?.content || fContent || '');
-        if (initialHtml) {
-          isInternalChange.current = true;
-          editorRef.current.innerHTML = initialHtml;
-          isInternalChange.current = false;
-        }
+      if (justEnteredEditMode || (!isFocused && !editorRef.current.innerHTML.trim())) {
+        const initialHtml = getRichHtml(selectedDoc?.content || fContent || '', true);
+        isInternalChange.current = true;
+        editorRef.current.innerHTML = initialHtml;
+        isInternalChange.current = false;
+        editorDirtyRef.current = false;
+        historyStackRef.current = [initialHtml];
+        historyIndexRef.current = 0;
       }
     }
   }, [editorMode, selectedDoc?.id, isCreating]);
@@ -2480,9 +2538,14 @@ export default function KnowledgePage() {
   };
 
   const handleNewDoc = () => {
+    loadedDocIdRef.current = null;
+    editorDirtyRef.current = false;
     setSelectedId(null);
     setIsCreating(true);
     clearEditor();
+    if (readFilter === 'to-read' || readFilter === 'reading' || readFilter === 'completed') {
+      setFReadStatus(readFilter);
+    }
     historyStackRef.current = [''];
     historyIndexRef.current = 0;
     setEditorMode('edit');
@@ -2495,12 +2558,40 @@ export default function KnowledgePage() {
 
   const handleSave = () => {
     const rawTags = fTags.split(',').map((t) => t.trim()).filter(Boolean);
-    const editorHtml = editorRef.current?.innerHTML?.trim() || '';
-    const activeContent = editorHtml || fContent || '';
-    const isVideo = isDocVideoLesson({ content: activeContent, tags: rawTags, docType: selectedDoc?.docType });
-    const fallbackTitle = isVideo ? 'Untitled Video Lesson' : 'Untitled Document';
+    const rawEditorHtml = editorRef.current
+      ? stripAndRecoverHtmlComments(editorRef.current.innerHTML).trim()
+      : '';
+    const isEditorVisuallyBlank =
+      !rawEditorHtml ||
+      rawEditorHtml === '<br>' ||
+      rawEditorHtml === '<br/>' ||
+      rawEditorHtml === '<p><br></p>' ||
+      rawEditorHtml === '<div><br></div>';
+
+    let activeContent: string;
+    if (!isEditorVisuallyBlank) {
+      activeContent = rawEditorHtml;
+    } else if (editorDirtyRef.current && editorMode === 'edit') {
+      activeContent = '';
+    } else {
+      const fallbackRaw = stripAndRecoverHtmlComments(fContent || selectedDoc?.content || '').trim();
+      activeContent =
+        fallbackRaw === '<br>' || fallbackRaw === '<br/>' || fallbackRaw === '<p><br></p>' || fallbackRaw === '<div><br></div>'
+          ? ''
+          : fallbackRaw;
+    }
+
+    // Preserve written Books as 'document' even if their text references video links.
+    // Only mark as 'video-lesson' if already a video-lesson or explicitly tagged as one.
+    const hasExplicitVideoTag = rawTags.some((t) => {
+      const lower = t.toLowerCase();
+      return lower === 'video-lesson' || lower === 'video lesson';
+    });
+    const isVideo = selectedDoc?.docType === 'video-lesson' || hasExplicitVideoTag;
+    const fallbackTitle = isVideo ? 'Untitled Video Lesson' : 'Untitled Book';
     const finalTitle = fTitle.trim() || fallbackTitle;
-    const tags = isVideo && !rawTags.includes('video-lesson') ? [...rawTags, 'video-lesson'] : rawTags;
+    const baseTags = isVideo && !rawTags.includes('video-lesson') ? [...rawTags, 'video-lesson'] : rawTags;
+    const tags = !isVideo && baseTags.length === 0 ? ['book'] : baseTags;
 
     const payload = {
       title: finalTitle,
@@ -2519,19 +2610,40 @@ export default function KnowledgePage() {
       linkedProjectId: fProjectId || undefined,
       linkedTaskId: fTaskId || undefined,
     };
+
+    // Ensure active sidebar filters never hide the book the user just saved
+    if (readFilter === 'liked' && !selectedDoc?.isLiked) {
+      setReadFilter('all');
+    } else if (readFilter !== 'all' && readFilter !== 'liked' && fReadStatus !== readFilter) {
+      setReadFilter('all');
+    }
+    if ((typeFilter === 'videos' && !isVideo) || (typeFilter === 'documents' && isVideo)) {
+      setTypeFilter('all');
+    }
+    if (searchQ.trim()) {
+      const lowerQ = searchQ.trim().toLowerCase();
+      if (!finalTitle.toLowerCase().includes(lowerQ) && !activeContent.toLowerCase().includes(lowerQ)) {
+        setSearchQ('');
+      }
+    }
+
     if (isCreating) {
       const created = addDoc(payload);
+      loadedDocIdRef.current = created.id;
       setSelectedId(created.id);
       setIsCreating(false);
-      setEditorMode('book');
     } else if (selectedDoc) {
       updateDoc(selectedDoc.id, payload);
     }
+
+    editorDirtyRef.current = false;
     setFTitle(finalTitle);
     setFContent(activeContent);
+    setEditorMode('book');
     setPasteToast('Saved successfully!');
     setTimeout(() => setPasteToast(null), 2500);
   };
+  handleSaveRef.current = handleSave;
 
   const handleDelete = (id: string, title: string) => {
     setDeleteDialogDoc({ id, title });
@@ -5518,6 +5630,7 @@ export default function KnowledgePage() {
                     onMouseUp={handleEditorMouseUp}
                     onInput={() => {
                       if (editorRef.current && !isInternalChange.current) {
+                        editorDirtyRef.current = true;
                         fixNumberingSpaceBeforeCaret();
                         setFContent(editorRef.current.innerHTML);
                         if (typingHistoryTimerRef.current) {

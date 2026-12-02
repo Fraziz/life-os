@@ -42,11 +42,42 @@ export function isDocVideoLesson(doc: {
   })) {
     return true;
   }
+  // Never reclassify an explicit written book/document as a video lesson just because its text contains a video URL
+  if (doc.docType === 'document') return false;
   const content = doc.content || '';
   if (/data-video-lesson=["']true["']|class=["'][^"']*\bvideo-lesson-block\b|:::video-lesson\{|youtube-nocookie\.com\/embed\/|youtube\.com\/embed\/|youtu\.be\/|youtube\.com\/watch|tiktok\.com|instagram\.com\/reel/i.test(content)) {
     return true;
   }
   return false;
+}
+
+/**
+ * Strips clipboard HTML fragment markers (e.g. Windows/Chromium <!--StartFragment--> / <!--EndFragment-->)
+ * and recovers any book HTML previously trapped inside unclosed comments when `-->` was turned into `- &rarr;`.
+ */
+export function stripAndRecoverHtmlComments(input: string): string {
+  if (!input || typeof input !== 'string') return '';
+  let out = input;
+
+  // 1. Recover content trapped inside corrupted StartFragment / EndFragment comments
+  if (/<!--\s*(?:StartFragment|EndFragment)/i.test(out)) {
+    out = out
+      .replace(/<!--\s*StartFragment(?:(?:\s*-+\s*(?:&rarr;|→)\s*)+|-->)/gi, '')
+      .replace(/<!--\s*EndFragment(?:(?:\s*-+\s*(?:&rarr;|→)\s*)+(?:-->)?|-->)/gi, '')
+      .replace(/(?:\s*-+\s*(?:&rarr;|→)\s*)+-->\s*$/g, '');
+  }
+
+  // 2. Recover any generic HTML comment whose closing `-->` was corrupted into `- &rarr;` before HTML tags
+  if (/<!--[^<>]*?-\s*(?:&rarr;|→)/.test(out)) {
+    out = out
+      .replace(/<!--[^<>]*?(?:-\s*(?:&rarr;|→)\s*)+/g, '')
+      .replace(/(?:\s*-+\s*(?:&rarr;|→)\s*)*-->\s*$/g, '');
+  }
+
+  // 3. Strip standard closed HTML comments (<!--StartFragment-->, <!--EndFragment-->, Office comments)
+  out = out.replace(/<!--[\s\S]*?-->/g, '');
+
+  return out;
 }
 
 /**
@@ -604,5 +635,5 @@ export function transformVideoLessonsInHtml(
  * Sanitizes and deduplicates document content.
  */
 export function cleanDocumentContent(content: string): string {
-  return content || '';
+  return stripAndRecoverHtmlComments(content || '');
 }

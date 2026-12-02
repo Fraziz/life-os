@@ -13,7 +13,17 @@ import {
 import { getFirebaseDb } from './firebase';
 import type { KnowledgeDocument } from '@/types';
 
-const MAX_CHUNK_SIZE = 500_000;
+const MAX_CHUNK_SIZE = 350_000;
+const MAX_SINGLE_DOC_BYTES = 800_000;
+
+function utf8ByteLength(str: string): number {
+  try {
+    if (typeof TextEncoder !== 'undefined') {
+      return new TextEncoder().encode(str).length;
+    }
+  } catch {}
+  return str.length * 3;
+}
 
 function safeDb() {
   try {
@@ -61,6 +71,17 @@ export function cleanDocForFirestore(docItem: KnowledgeDocument): Record<string,
   if (typeof docItem.isLiked === 'boolean') raw.isLiked = docItem.isLiked;
   if (docItem.webUrl) raw.webUrl = docItem.webUrl;
   if (docItem.coverImageUrl) raw.coverImageUrl = docItem.coverImageUrl;
+
+  if (Array.isArray(docItem.videoLessons) && docItem.videoLessons.length > 0) {
+    raw.videoLessons = docItem.videoLessons.map((v, idx) => ({
+      id: v.id || `vid_${idx}`,
+      title: v.title || `Lesson ${idx + 1}`,
+      url: v.url || '',
+      videoId: v.videoId || '',
+      ...(v.platform ? { platform: v.platform } : {}),
+      ...(typeof v.startTime === 'number' ? { startTime: v.startTime } : {}),
+    }));
+  }
 
   if (Array.isArray(docItem.studyQuiz) && docItem.studyQuiz.length > 0) {
     raw.studyQuiz = docItem.studyQuiz.map((q) => ({
@@ -150,6 +171,8 @@ export async function deserializeFirestoreDoc(
   if (typeof data.isLiked === 'boolean') docItem.isLiked = data.isLiked;
   if (data.webUrl) docItem.webUrl = data.webUrl;
   if (data.coverImageUrl) docItem.coverImageUrl = data.coverImageUrl;
+  if (data.isChunked) docItem.isChunked = true;
+  if (Array.isArray(data.videoLessons)) docItem.videoLessons = data.videoLessons;
   if (Array.isArray(data.studyQuiz)) docItem.studyQuiz = data.studyQuiz;
   if (Array.isArray(data.readingLogs)) docItem.readingLogs = data.readingLogs;
 
@@ -163,6 +186,10 @@ interface PendingBookSave {
 }
 
 const bookDebounceTimers = new Map<string, PendingBookSave>();
+
+export function hasPendingBookSave(docId: string): boolean {
+  return Boolean(docId && bookDebounceTimers.has(docId));
+}
 
 /**
  * Debounced cloud saver for books — prevents spamming Firestore on every keystroke.
@@ -198,7 +225,7 @@ export async function flushPendingBookSaves(uidFilter?: string): Promise<void> {
 
 /**
  * Saves a book permanently to the user's Firestore books subcollection.
- * Handles automatic chunking if the book is exceptionally large (>500,000 characters).
+ * Handles automatic chunking if the book is exceptionally large (>350,000 characters or >800KB UTF-8).
  */
 export async function saveBookToCloud(uid: string, docData: KnowledgeDocument): Promise<void> {
   if (!uid || !docData || !docData.id) return;
@@ -214,18 +241,34 @@ export async function saveBookToCloud(uid: string, docData: KnowledgeDocument): 
   }
 
   try {
-    if (contentStr.length <= MAX_CHUNK_SIZE) {
+    if (contentStr.length <= MAX_CHUNK_SIZE && utf8ByteLength(contentStr) <= MAX_SINGLE_DOC_BYTES) {
       await setDoc(docRef, {
         ...cleaned,
         isChunked: false,
         cloudUpdatedAt: Date.now(),
       });
     } else {
-      // Chunking for massive books (e.g. 500+ page books)
+      // Chunking for massive books: write chunks FIRST so real-time listeners never read empty/partial chunks
       const chunks: string[] = [];
       for (let i = 0; i < contentStr.length; i += MAX_CHUNK_SIZE) {
         chunks.push(contentStr.slice(i, i + MAX_CHUNK_SIZE));
       }
+
+      for (let i = 0; i < chunks.length; i++) {
+        const chunkRef = doc(db, 'users', uid, 'books', docData.id, 'chunks', String(i));
+        await setDoc(chunkRef, { index: i, text: chunks[i] });
+      }
+
+      // Clean up any stale trailing chunks if the book was shortened
+      try {
+        const existingChunksSnap = await getDocs(collection(db, 'users', uid, 'books', docData.id, 'chunks'));
+        const staleRefs = existingChunksSnap.docs
+          .filter((c) => Number(c.data().index ?? c.id) >= chunks.length)
+          .map((c) => deleteDoc(c.ref));
+        if (staleRefs.length > 0) {
+          await Promise.all(staleRefs);
+        }
+      } catch {}
 
       await setDoc(docRef, {
         ...cleaned,
@@ -235,11 +278,6 @@ export async function saveBookToCloud(uid: string, docData: KnowledgeDocument): 
         totalLength: contentStr.length,
         cloudUpdatedAt: Date.now(),
       });
-
-      for (let i = 0; i < chunks.length; i++) {
-        const chunkRef = doc(db, 'users', uid, 'books', docData.id, 'chunks', String(i));
-        await setDoc(chunkRef, { index: i, text: chunks[i] });
-      }
     }
 
     if (typeof window !== 'undefined') {

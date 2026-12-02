@@ -10,6 +10,7 @@ import { useAuth } from './AuthContext';
 import {
   saveBookToCloud,
   queueBookSaveToCloud,
+  hasPendingBookSave,
   flushPendingBookSaves,
   deleteBookFromCloud,
   subscribeToCloudBooks,
@@ -719,7 +720,7 @@ export function isTrueBookOrVideo(item: any): boolean {
     item.preferredReadingTime !== undefined;
 
   const validCategories = [
-    'personal', 'work', 'learning', 'archive', 'reference',
+    'general', 'ideas', 'personal', 'work', 'learning', 'archive', 'reference',
     'study-guide', 'problem-solving', 'guides', 'systems',
     'business', 'creative', 'health', 'finance', 'mindset', 'tech'
   ];
@@ -753,15 +754,46 @@ export function KnowledgeProvider({ children }: { children: ReactNode }) {
   docsRef.current = docs;
 
   const sanitizeDoc = useCallback((doc: KnowledgeDocument): KnowledgeDocument => {
-    const isVideo = isDocVideoLesson(doc);
+    const cleanedContent = cleanDocumentContent(doc.content || '');
+    const isVideo = isDocVideoLesson({ ...doc, content: cleanedContent });
     return {
       ...doc,
-      content: doc.content || '',
+      content: cleanedContent,
       status: doc.status || 'active',
       docType: doc.docType || (isVideo ? 'video-lesson' : 'document'),
       tags: Array.isArray(doc.tags) ? doc.tags.filter(Boolean) : [],
     };
   }, []);
+
+  const pickPreferredBookVersion = useCallback(
+    (existing: KnowledgeDocument, candidate: KnowledgeDocument): KnowledgeDocument => {
+      const isTruncated = (d: KnowledgeDocument) => {
+        const c = d.content || '';
+        return (
+          Boolean(d.storedInIdb) ||
+          c.includes('[...Full') ||
+          c.includes('[...Chunked Book in Cloud...]')
+        );
+      };
+
+      const existTrunc = isTruncated(existing);
+      const candTrunc = isTruncated(candidate);
+      if (existTrunc && !candTrunc) return candidate;
+      if (candTrunc && !existTrunc) return existing;
+
+      const existTime = new Date(existing.updatedAt || existing.createdAt || 0).getTime();
+      const candTime = new Date(candidate.updatedAt || candidate.createdAt || 0).getTime();
+
+      if (!Number.isNaN(candTime) && !Number.isNaN(existTime) && candTime !== existTime) {
+        return candTime > existTime ? candidate : existing;
+      }
+
+      const candLen = (candidate.content || '').length;
+      const existLen = (existing.content || '').length;
+      return candLen >= existLen ? candidate : existing;
+    },
+    []
+  );
 
   const reloadFromStorage = useCallback(async (isCloudSyncEvent: boolean = false) => {
     const map = new Map<string, KnowledgeDocument>();
@@ -773,6 +805,15 @@ export function KnowledgeProvider({ children }: { children: ReactNode }) {
         idbDeleted.forEach((id) => deletedIds.add(id));
       }
     } catch {}
+
+    // Seed with active in-memory docs first so saved edits are never lost during async storage/cloud reloads
+    if (isLoadedRef.current && docsRef.current.length > 0) {
+      docsRef.current.forEach((d) => {
+        if (isTrueBookOrVideo(d) && !deletedIds.has(d.id)) {
+          map.set(d.id, d);
+        }
+      });
+    }
 
     const isInitialized = typeof window !== 'undefined' && localStorage.getItem(INITIALIZED_KEY) === 'true';
 
@@ -801,13 +842,7 @@ export function KnowledgeProvider({ children }: { children: ReactNode }) {
               if (!existing) {
                 map.set(d.id, d);
               } else {
-                const newLen = (d.content || '').length;
-                const existLen = (existing.content || '').length;
-                const newTime = new Date(d.updatedAt || 0).getTime();
-                const existTime = new Date(existing.updatedAt || 0).getTime();
-                if (newLen > existLen || newTime > existTime) {
-                  map.set(d.id, d);
-                }
+                map.set(d.id, pickPreferredBookVersion(existing, d));
               }
             }
           });
@@ -828,15 +863,7 @@ export function KnowledgeProvider({ children }: { children: ReactNode }) {
               if (!existing) {
                 map.set(d.id, d);
               } else {
-                const idbLen = (d.content || '').length;
-                const existLen = (existing.content || '').length;
-                const existingIsTruncated = (existing.content || '').includes('[...Full') || Boolean(existing.storedInIdb);
-                const idbIsTruncated = (d.content || '').includes('[...Full') || Boolean(d.storedInIdb);
-                if (existingIsTruncated && !idbIsTruncated) {
-                  map.set(d.id, d);
-                } else if (!idbIsTruncated && idbLen >= existLen) {
-                  map.set(d.id, d);
-                }
+                map.set(d.id, pickPreferredBookVersion(existing, d));
               }
             }
           });
@@ -884,24 +911,31 @@ export function KnowledgeProvider({ children }: { children: ReactNode }) {
     });
 
     if (!isCloudSyncEvent) {
+      const writeLightCache = () => {
+        const lightCache = merged.map((d) => {
+          const content = d.content || '';
+          return content.length > 3000 ? { ...d, content: content.slice(0, 3000), storedInIdb: true } : d;
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(lightCache));
+      };
       try {
         const serialized = JSON.stringify(merged);
         if (serialized.length <= 1_500_000) {
           localStorage.setItem(STORAGE_KEY, serialized);
         } else {
-          // Large library protection: keep localStorage safe from quota crashes
-          const lightCache = merged.map((d) => {
-            const content = d.content || '';
-            return content.length > 3000 ? { ...d, content: content.slice(0, 3000), storedInIdb: true } : d;
-          });
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(lightCache));
+          writeLightCache();
         }
         localStorage.setItem(INITIALIZED_KEY, 'true');
       } catch (quotaErr) {
-        console.warn('[KnowledgeContext] LocalStorage full; IndexedDB retains complete full content:', quotaErr);
+        try {
+          writeLightCache();
+          localStorage.setItem(INITIALIZED_KEY, 'true');
+        } catch {
+          console.warn('[KnowledgeContext] LocalStorage full; IndexedDB retains complete full content:', quotaErr);
+        }
       }
     }
-  }, [sanitizeDoc]);
+  }, [sanitizeDoc, pickPreferredBookVersion]);
 
   useEffect(() => {
     void reloadFromStorage(false);
@@ -937,27 +971,41 @@ export function KnowledgeProvider({ children }: { children: ReactNode }) {
     });
 
     // 2. Also save to localStorage for fast initial paint / offline caching
+    const writeLightCache = () => {
+      const lightCache = next.map((d) => {
+        const content = d.content || '';
+        if (content.length > 3000) {
+          return {
+            ...d,
+            content: content.slice(0, 3000),
+            storedInIdb: true,
+          };
+        }
+        return d;
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(lightCache));
+    };
     try {
       const serialized = JSON.stringify(next);
       if (serialized.length <= 1_500_000) {
         localStorage.setItem(STORAGE_KEY, serialized);
       } else {
         // Large library / massive book protection: store preview in localStorage while IndexedDB retains 100% full text
-        const lightCache = next.map((d) => {
-          const content = d.content || '';
-          if (content.length > 3000) {
-            return {
-              ...d,
-              content: content.slice(0, 3000),
-              storedInIdb: true,
-            };
-          }
-          return d;
-        });
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(lightCache));
+        writeLightCache();
+      }
+      // Remove outdated localStorage backup if present so stale unedited versions never resurrect
+      if (typeof window !== 'undefined' && localStorage.getItem('life_os_knowledge_docs_backup') !== null) {
+        localStorage.removeItem('life_os_knowledge_docs_backup');
       }
     } catch (quotaErr) {
-      console.warn('[KnowledgeContext] localStorage quota exceeded, full content preserved in IndexedDB:', quotaErr);
+      try {
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('life_os_knowledge_docs_backup');
+        }
+        writeLightCache();
+      } catch {
+        console.warn('[KnowledgeContext] localStorage quota exceeded, full content preserved in IndexedDB:', quotaErr);
+      }
     }
   }, []);
 
@@ -976,21 +1024,19 @@ export function KnowledgeProvider({ children }: { children: ReactNode }) {
       try {
         const legacyDocs = await migrateLegacyBooksFromKv(uid);
         if (legacyDocs.length > 0 && !isCancelled) {
+          const deletedIds = getDeletedBookIds();
           const currentMap = new Map(docsRef.current.map((d) => [d.id, d]));
           let hasNewLegacy = false;
           for (const lDoc of legacyDocs) {
-            if (!isTrueBookOrVideo(lDoc)) continue;
+            if (!isTrueBookOrVideo(lDoc) || deletedIds.has(lDoc.id)) continue;
             const existing = currentMap.get(lDoc.id);
             if (!existing) {
               currentMap.set(lDoc.id, { ...lDoc, syncedWithCloud: true });
               hasNewLegacy = true;
               queueBookSaveToCloud(uid, lDoc, 1000);
             } else {
-              const lLen = (lDoc.content || '').length;
-              const exLen = (existing.content || '').length;
-              const lTime = new Date(lDoc.updatedAt || 0).getTime();
-              const exTime = new Date(existing.updatedAt || 0).getTime();
-              if (lLen > exLen || lTime > exTime) {
+              const preferred = pickPreferredBookVersion(existing, lDoc);
+              if (preferred === lDoc && preferred !== existing) {
                 currentMap.set(lDoc.id, { ...lDoc, syncedWithCloud: true });
                 hasNewLegacy = true;
                 queueBookSaveToCloud(uid, lDoc, 1000);
@@ -1045,13 +1091,14 @@ export function KnowledgeProvider({ children }: { children: ReactNode }) {
             // New book from cloud!
             localMap.set(remote.id, { ...remote, syncedWithCloud: true });
             stateChanged = true;
-          } else {
+          } else if (!hasPendingBookSave(remote.id)) {
             const remoteTime = new Date(remote.updatedAt || 0).getTime();
             const localTime = new Date(local.updatedAt || 0).getTime();
             const remoteLen = (remote.content || '').length;
             const localLen = (local.content || '').length;
+            const remoteIsTruncatedStub = (remote.content || '').includes('[...Chunked Book in Cloud...]');
 
-            if (remoteTime > localTime || (remoteLen > localLen && !local.syncedWithCloud)) {
+            if (!remoteIsTruncatedStub && (remoteTime > localTime || (remoteLen > localLen && !local.syncedWithCloud))) {
               // Remote is newer or has full text
               localMap.set(remote.id, { ...remote, syncedWithCloud: true });
               stateChanged = true;
@@ -1121,14 +1168,17 @@ export function KnowledgeProvider({ children }: { children: ReactNode }) {
 
   const addDoc = useCallback((input: CreateInput): KnowledgeDocument => {
     const t = now();
+    const cleanedContent = cleanDocumentContent(input.content || '');
     const docItem: KnowledgeDocument = {
       ...input,
+      content: cleanedContent,
       id: generateId(),
       createdAt: t,
       updatedAt: t,
       syncedWithCloud: Boolean(uidRef.current),
       tags: Array.isArray(input.tags) ? input.tags.filter(Boolean) : [],
     };
+    removeDeletedBookIds([docItem.id]);
     const next = [docItem, ...docsRef.current];
     saveDocs(next);
     if (uidRef.current) {
@@ -1138,15 +1188,19 @@ export function KnowledgeProvider({ children }: { children: ReactNode }) {
   }, [saveDocs]);
 
   const updateDoc = useCallback((id: string, input: UpdateInput) => {
+    removeDeletedBookIds([id]);
     let updatedDocItem: KnowledgeDocument | null = null;
+    const cleanedInput = input.content !== undefined
+      ? { ...input, content: cleanDocumentContent(input.content) }
+      : input;
     const next = docsRef.current.map((d) => {
       if (d.id === id) {
         const updated: KnowledgeDocument = {
           ...d,
-          ...input,
+          ...cleanedInput,
           updatedAt: now(),
           syncedWithCloud: Boolean(uidRef.current),
-          tags: input.tags !== undefined ? (Array.isArray(input.tags) ? input.tags.filter(Boolean) : []) : (Array.isArray(d.tags) ? d.tags : []),
+          tags: cleanedInput.tags !== undefined ? (Array.isArray(cleanedInput.tags) ? cleanedInput.tags.filter(Boolean) : []) : (Array.isArray(d.tags) ? d.tags : []),
         };
         updatedDocItem = updated;
         return updated;

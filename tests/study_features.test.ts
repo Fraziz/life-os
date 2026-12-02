@@ -6,7 +6,13 @@
  */
 
 import { parseYouTubeUrl, parseYouTubeTimestamp, isStandaloneYouTubeUrl } from '../src/utils/youtube';
-import { generateVideoBlockHtml, transformVideoLessonsInHtml } from '../src/utils/videoLesson';
+import {
+  generateVideoBlockHtml,
+  transformVideoLessonsInHtml,
+  isDocVideoLesson,
+  stripAndRecoverHtmlComments,
+  cleanDocumentContent,
+} from '../src/utils/videoLesson';
 
 function assert(condition: boolean, message: string) {
   if (!condition) {
@@ -111,4 +117,36 @@ assert(offset1 === 0, 'Full ring has offset 0');
 assert(Math.abs(offset2 - circumference / 2) < 0.001, 'Half ring has offset equal to half circumference');
 assert(Math.abs(offset3 - circumference) < 0.001, 'Completed ring has offset equal to full circumference');
 
-console.log('\nAll 10 test suites PASSED with flying colors!');
+console.log('\n--- Testing Book Save & Clipboard Comment Recovery ---');
+
+// 11. Windows/Chromium clipboard fragment comments are stripped cleanly
+const pastedHtml = '<!--StartFragment--><h1>Chapter 1</h1><p>Deep work principles -> focus</p><!--EndFragment-->';
+const cleanedPaste = stripAndRecoverHtmlComments(pastedHtml);
+assert(!cleanedPaste.includes('StartFragment'), 'Strips StartFragment comment');
+assert(cleanedPaste.includes('<h1>Chapter 1</h1><p>Deep work principles -> focus</p>'), 'Preserves full book HTML when stripping fragment comments');
+
+// 12. Previously corrupted StartFragment comments (where `-->` became `- &rarr; `) are recovered
+const corruptedSavedBook = '<!--StartFragment- &rarr; <h1>Atomic Habits</h1><p>Tiny changes, remarkable results.</p><!--EndFragment- &rarr; -->';
+const recoveredBook = cleanDocumentContent(corruptedSavedBook);
+assert(!recoveredBook.includes('<!--'), 'Removes unclosed corrupted comment wrapper');
+assert(recoveredBook.includes('<h1>Atomic Habits</h1><p>Tiny changes, remarkable results.</p>'), 'Recovers book HTML trapped inside corrupted comment');
+
+// 13. Written books mentioning YouTube/TikTok links stay classified as Books (not hijacked into Video Lessons)
+assert(
+  isDocVideoLesson({
+    docType: 'document',
+    tags: ['book'],
+    content: '<p>Reference talk: https://www.youtube.com/watch?v=2Q_ZzBGPdqE</p>',
+  }) === false,
+  'Explicit document with YouTube reference link remains a Book'
+);
+assert(
+  isDocVideoLesson({
+    docType: 'video-lesson',
+    tags: ['video-lesson'],
+    content: '<p>https://www.youtube.com/watch?v=2Q_ZzBGPdqE</p>',
+  }) === true,
+  'Explicit video-lesson remains classified as Video Lesson'
+);
+
+console.log('\nAll 13 test suites PASSED with flying colors!');
